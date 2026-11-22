@@ -395,14 +395,16 @@
     content.classList.toggle('workshop-nav-collapsed', collapsed);
     navToggle.setAttribute('aria-expanded', String(!collapsed));
     document.getElementById('workshop-nav').inert = collapsed;
-    const label = collapsed ? 'Show chapters' : 'Hide chapters';
+    const label = `${collapsed ? 'Show' : 'Hide'} ${navToggle.dataset.items}`;
     navToggle.setAttribute('aria-label', label);
     navToggle.title = label;
   }
-  setNavCollapsed(true);
+  const navStorageKey = `lost-in-the-city:${slug}:nav-collapsed`;
+  setNavCollapsed(localStorage.getItem(navStorageKey) !== 'false');
   navToggle.addEventListener('click', () => {
     const collapsed = !content.classList.contains('workshop-nav-collapsed');
     setNavCollapsed(collapsed);
+    localStorage.setItem(navStorageKey, String(collapsed));
   });
 
   document.addEventListener('click', (event) => {

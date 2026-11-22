@@ -1,46 +1,69 @@
-# Chapter 1: Get Ready and Start the Game
-
-In this chapter, prepare the development environment and build an agent
-that can enter {{ game_name }}.
-
-The situation is:
+# Challenge 1: Pick Up the Trail
 
 {{ game_story }}
 
+**Where am I, and what should I do first?** Build a Python agent that can
+answer both questions for your nickname. A plausible landmark in
+{{ game_city }} is not enough: the answer must come from your assigned quest.
+
+![Your Python agent connects to the game server, Agent42, and the City Guide](../assets/illustration-welcome-what-you-build.webp)
+
+## What you have
+
+Open Visual Studio Code from the Windows desktop. Your workspace is
+**C:\workshop**, with Python and Microsoft Agent Framework ready to use.
+The chat model is **already deployed** in your [Microsoft Foundry](https://ai.azure.com)
+project. Collect its Azure OpenAI endpoint, API key, and exact chat deployment
+name for the existing **C:\workshop\\.env** file. You don't need to deploy a model.
+
+Choose a nickname on this page to get your game credentials. These identify
+your player to the game, not your agent to the model:
+
+```env
+GAME_MCP_URL={{ game_mcp_url }}
+GAME_API_KEY={{ player_api_key }}
+```
+
 ## Objectives
 
-1. Open Visual Studio Code from the Windows desktop and confirm that
-   **C:\workshop** is the active workspace.
-2. Use the PowerShell terminal in **C:\workshop** to verify the prepared Python
-   environment and Microsoft Agent Framework packages.
-3. Configure the supplied model deployment from Microsoft Foundry in the
-   existing **C:\workshop\\.env** file.
-4. Build a basic hello-world agent and prove that it can return a model
-   response.
-5. Start the game on this page, choose a nickname, and copy the private Player
-   API key into **C:\workshop\\.env**.
-6. Add the game MCP server to the agent:
+1. **Build a chat loop for your agent.** Use [Microsoft Agent Framework](https://learn.microsoft.com/agent-framework/overview/)
+   to build a terminal chat with your deployed model. You should be able to ask
+   a question, get a reply, and ask a follow-up in the same session without
+   restarting the program.
 
-   ```env
-   GAME_MCP_URL={{ game_mcp_url }}
-   GAME_API_KEY=<copy-from-this-player-page>
-   ```
+   > **Hint:** Try a question that needs no tools, such as “Name one thing to
+   > pack for a rainy walk.” Then ask “Why that item?” Can your agent answer
+   > without you naming the item again?
 
-7. Authenticate MCP requests with `Authorization: Bearer <GAME_API_KEY>`.
-8. Load the `game_play_prompt` instructions from the MCP server and use them as
-   the agent's instructions.
-9. Ask the agent to start or resume the game and inspect the first mission.
+   [Coding hint: run the agent once](#more-first-agent-run)
 
-## Rules
+2. **Connect to the Game MCP Server.** Load the `game_play_prompt` instructions
+   over Streamable HTTP. Give your agent both those instructions and the game
+   tools on the same connection.
 
-- Do not put credentials in Python source, prompts, tool arguments, or logs.
-- Treat MCP game state as authoritative; do not invent progress.
-- Surface model, configuration, authentication, and MCP failures clearly.
-- Close model and MCP clients cleanly.
+   > **Hint:** [MCP](#more-mcp) gives the agent tools as well as instructions.
+   > The game expects a bearer token on its connection.
+
+   [Coding hint: connect over Streamable HTTP](#more-first-game-connection)
+
+3. **Start the game.** Ask your agent to start or resume your quest. If it
+   asks for confirmation, reply in the same session. What does the game tell
+   you about your starting point and first mission?
+
+   [Expected outcome](#more-first-quest-outcome)
+
+## Microsoft Learn resources
+
+- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) — find your project and model deployment.
+- [Microsoft Agent Framework overview](https://learn.microsoft.com/agent-framework/overview/) — see how agents use models and tools.
+- [Model Context Protocol tools](https://learn.microsoft.com/agent-framework/agents/tools/hosted-mcp-tools) — learn how agents use tools published by an MCP server.
+
+## Your agent at a glance
+
+![A city map traces four stops in agent.py: the Foundry client, the Game MCP connection, game instructions and tools, and a repeating chat session beside a “Quest started” flag.](../assets/illustration-first-quest-agent.png)
 
 ## Completion check
 
-The agent loads its instructions from MCP, starts the authenticated game, and
-returns the first mission for the nickname registered on this page. The
-**Your Quest** sidebar on the right shows **Quest started**. Click its dot or
-label to read **Story so far**.
+Ask your agent the two opening questions. Compare its reply with **Story so
+far**, available under **Quest started** in **Your Quest**. They should describe
+the same starting place and first mission. Leave the first move for Challenge 2.

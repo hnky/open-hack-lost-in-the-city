@@ -1,8 +1,19 @@
-# Chapter 2: Use Agent42 to Travel
+# Challenge 2: Find a Route with Agent42
 
-The game has given you a travel situation. Extend the player with an A2A
-specialist called **Agent42** and use its recommendation to reach the first
-checkpoint.
+Your first lead in **{{ player_quest }}** is somewhere else in {{ game_city }}.
+Ask your player to read back the departure point, destination, and travel
+conditions from its current mission. Which way should you go? Give the
+decision to **Agent42**, the transport specialist, and follow the recommended
+route until the game tells you what you find there.
+
+![Agent42 compares driving, walking, and cycling using route, weather, and traffic information](../assets/illustration-agent42-header.webp)
+
+**Agent-to-Agent (A2A)** lets your player hand a question to another agent.
+Unlike calling a game tool, asking Agent42 means delegating a decision: it
+weighs the travel conditions and returns a recommendation. Advice alone
+doesn't move you. Your player still has to submit the choice to the game.
+
+[Read more about A2A](#more-a2a)
 
 ## Specialist endpoint
 

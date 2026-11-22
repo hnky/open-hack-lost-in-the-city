@@ -1,10 +1,21 @@
-# Chapter 3: Solve the Quest with Foundry IQ
+# Challenge 3: Follow the City Guide Clue
 
-At the checkpoint, the game gives you a question. Use **Foundry IQ** and the
-provided {{ game_city }} data to answer it. The city guide chapters are already
-in your lab's Blob Storage, in the **city-guide** container; no download or
-upload is needed. Add Foundry IQ to the player so the answer is grounded in
-those documents rather than guessed from model memory.
+Getting here took a route; getting further takes a fact. Once the game
+reveals the checkpoint clue, it appears here:
+
+**{{ player_quest_question }}**
+
+Somewhere in the {{ game_city }} guide is a passage you can use as evidence.
+Build a City Guide specialist with **Foundry IQ** to find it. The documents
+are already in your lab's **city-guide** Blob Storage container.
+
+![City guide documents are indexed into passages that the player can search](../assets/illustration-foundry-iq-indexing.webp)
+
+**Foundry IQ** uses Azure AI Search to retrieve passages from those
+documents. If your agent offers an answer, ask it to show you the passage
+that supports it. Would you submit that answer based on the passage alone?
+
+[Read more about Foundry IQ](#more-foundry-iq)
 
 ## Objectives
 
@@ -30,5 +41,5 @@ those documents rather than guessed from model memory.
 ## Completion check
 
 The player uses Foundry IQ to retrieve supporting evidence, submits a grounded
-answer, and MCP confirms that the question is solved and reveals the final
-travel mission.
+answer, and MCP confirms that the question is solved. Read the scene it
+reveals before setting off again.

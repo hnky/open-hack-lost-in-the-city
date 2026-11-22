@@ -1,18 +1,18 @@
-# Guided player lessons
+# Player guide
 
 Follow these steps to build an agent that plays **Lost in the City**.
 Players open **/<game-slug>/player** on the dashboard service. In **Guided
 Mode**, the shared lessons below are rendered with the selected game's values.
-In **Challenge Mode**, players receive four outcome-focused chapters
+In **Challenge Mode**, players follow the same arc through five story-led challenges
 without the Guided Mode implementation walkthrough. The experience assumes a
 prepared Windows workshop machine; the facilitator supplies credentials
 privately.
 For local service setup, see the [workshop overview](../docs/workshop-overview.md).
 
-The chapter sidebar starts collapsed. Use the `>` / `<` button to show or hide
+The navigation sidebar starts collapsed. Use the `>` / `<` button to show or hide
 it; its hover tooltip describes the action. The sidebar slides open and closed,
-unless your browser requests reduced motion. Every lesson starts with the sidebar
-collapsed, including after Next, Previous, or a page reload.
+unless your browser requests reduced motion. Your browser remembers the last
+setting for each game, including after Next, Previous, or a page reload.
 
 Live progress stays visible in the white **Your Quest** sidebar on the right. A dotted
 path connects milestones from **Start** to **End**, each with a single-line label.
@@ -51,10 +51,11 @@ does not complete a quest step, and their counts do not need to match.
 
 Challenge Mode follows the game itself:
 
-1. [Chapter 1: Get ready and start the game](challenge/00_mission_1_get_ready_and_start_the_game.md)
-2. [Chapter 2: Use Agent42 to travel](challenge/01_mission_2_use_agent42_to_travel.md)
-3. [Chapter 3: Solve the quest with Foundry IQ](challenge/02_mission_3_solve_the_quest_with_foundry_iq.md)
-4. [Arrived: Complete the game](challenge/03_arrived_complete_the_game.md)
+1. [Pick Up the Trail](challenge/00_mission_1_get_ready_and_start_the_game.md)
+2. [Find a Route with Agent42](challenge/01_mission_2_use_agent42_to_travel.md)
+3. [Follow the City Guide Clue](challenge/02_mission_3_solve_the_quest_with_foundry_iq.md)
+4. [Reach the Door and Read the Note](challenge/03_arrived_complete_the_game.md)
+5. [Tell the Story of Your Quest](challenge/04_retrace_your_quest.md)
 
 The canonical runnable sample is in
 [src/agents/player/](../src/agents/player/). Steps 2, 3, and 5 build it incrementally;

@@ -1,8 +1,18 @@
-# Arrived: Complete the Game
+# Challenge 4: Reach the Door and Read the Note
 
-Complete the remaining missions and reach the destination for {{ game_event }}.
-Ask Agent42 for travel advice when needed. If the game presents a secret note
-at arrival, add a vision-based Note Reader to recover its password.
+The clue has sent you on your way again. Ask your agent where the trail
+leads now, and follow it to {{ game_event }}. At the door, let the game tell
+you what happens: your arrival may be the ending, or there may be a note
+that only a **Note Reader** can decipher.
+
+![The Note Reader turns an image into three fields: language, translation, and password](../assets/illustration-note-reader-header.png)
+
+If you receive a note, its image is the evidence. **Structured output**
+keeps the translation you want to read separate from the password the game
+expects. If the game has already confirmed arrival and completion, there
+is no note to solve.
+
+[Read more about structured output](#more-structured-output)
 
 ## Objectives
 

@@ -467,14 +467,21 @@
 .workshop-nav-mission[open] > .workshop-nav-mission-heading::after { transform: rotate(45deg); }
 .workshop-nav-mission-heading:hover strong { color: var(--accent); }
 .workshop-nav-mission-heading:focus-visible, .workshop-nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.workshop-nav-mission-heading span, .lesson-mission-heading span {
+.workshop-nav a.workshop-nav-challenge {
+  display: grid;
+  gap: .1rem;
+}
+.workshop-nav-challenge + .workshop-nav-challenge {
+  margin-block-start: .75rem;
+}
+.workshop-nav-mission-heading span, .workshop-nav-challenge span, .lesson-mission-heading span {
   color: var(--accent);
   font-size: .75rem;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.workshop-nav-mission-heading strong {
+.workshop-nav-mission-heading strong, .workshop-nav-challenge strong {
   font-size: .9375rem;
   line-height: 1.35;
 }
@@ -546,6 +553,14 @@
 .lesson-content ul > li:has(> a[href^="#more-"]) { padding-bottom: .9rem; }
 .lesson-content ul > li:has(> a[href^="#more-"]) + li { margin-top: 1rem; }
 .lesson-content strong { font-weight: 600; }
+.lesson-content ol > li > blockquote {
+  margin: .6rem 0 1rem;
+  padding: .55rem .9rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: 0 .5rem .5rem 0;
+}
+.lesson-content ol > li > blockquote > p { margin: 0; }
 .lesson-content img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .lesson-content img[src^="/player-assets/illustration-"] { display: block; margin: 1rem auto 1.5rem; border: 0; border-radius: 0; }
 .lesson-content pre { overflow-x: auto; white-space: pre; tab-size: 4; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: .9rem; line-height: 1.6; }

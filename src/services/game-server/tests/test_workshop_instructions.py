@@ -326,6 +326,7 @@ class InstructionsTests(unittest.TestCase):
                 "01_mission_2_use_agent42_to_travel.md",
                 "02_mission_3_solve_the_quest_with_foundry_iq.md",
                 "03_arrived_complete_the_game.md",
+                "04_retrace_your_quest.md",
             ])
             for chapter in workshop_instructions.CHALLENGE_DIR.glob("[0-9][0-9]_*.md"):
                 chapter_response = client.get(f"/amsterdam/player/{chapter.stem}")
@@ -337,11 +338,12 @@ class InstructionsTests(unittest.TestCase):
             response = client.get("/amsterdam/player")
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("Challenge mode", response.text)
-            self.assertIn("Chapter 1: Get Ready and Start the Game", response.text)
+            self.assertIn("Challenge 1: Pick Up the Trail", response.text)
+            self.assertIn('aria-label="Show challenges"', response.text)
             self.assertIn("A published Amsterdam story from the quest document.", response.text)
             self.assertIn("Load the <code>game_play_prompt</code> instructions", response.text)
-            self.assertIn("Next lesson", response.text)
-            self.assertEqual(response.text.count('/amsterdam/player/'), 5)
+            self.assertIn("Next challenge", response.text)
+            self.assertEqual(response.text.count('/amsterdam/player/'), 6)
             self.assertIn("GAME_MCP_URL=https://mcp.example.test/amsterdam/mcp", response.text)
             agent42 = client.get("/amsterdam/player/01_mission_2_use_agent42_to_travel")
             self.assertIn("AGENT42_URL=https://transport.example.test/", agent42.text)
@@ -682,12 +684,13 @@ class InstructionsTests(unittest.TestCase):
                 nav_icon.evaluate("(element) => getComputedStyle(element, '::before').content"),
                 '"\u2039"',
             )
-            page.evaluate("localStorage.setItem('lost-in-the-city:nav-collapsed', 'false')")
             page.reload()
-            expect(chapter_nav).to_be_hidden()
-            expect(nav_toggle).to_have_attribute("aria-expanded", "false")
+            expect(chapter_nav).to_be_visible()
+            expect(nav_toggle).to_have_attribute("aria-expanded", "true")
             nav_toggle.focus()
             page.keyboard.press("Enter")
+            expect(chapter_nav).to_be_hidden()
+            page.keyboard.press("Space")
             expect(chapter_nav).to_be_visible()
             page.keyboard.press("Space")
             expect(chapter_nav).to_be_hidden()
@@ -926,10 +929,9 @@ class InstructionsTests(unittest.TestCase):
             expect(page).to_have_url(
                 "https://instructions.test/amsterdam/player/05_add_session_logging"
             )
-            expect(chapter_nav).to_be_hidden()
-            expect(nav_toggle).to_have_attribute("aria-expanded", "false")
-            nav_toggle.click()
             expect(chapter_nav).to_be_visible()
+            expect(nav_toggle).to_have_attribute("aria-expanded", "true")
+            nav_toggle.click()
             page.get_by_role("link", name="Previous lesson").click()
             expect(page).to_have_url("https://instructions.test/amsterdam/player/03_connect_to_the_gaming_mcp_server")
             expect(chapter_nav).to_be_hidden()

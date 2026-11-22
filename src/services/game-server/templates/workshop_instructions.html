@@ -115,11 +115,13 @@
 </dialog>
 <div id="player-content" class="workshop-layout workshop-nav-collapsed" hidden>
   <aside class="workshop-sidebar">
-    <button type="button" class="workshop-nav-toggle" id="workshop-nav-toggle" aria-controls="workshop-nav" aria-expanded="false" aria-label="Show chapters" title="Show chapters">
+    {% set nav_items = 'challenges' if player_mode == 'challenge' else 'chapters' %}
+    {% set page_type = 'challenge' if player_mode == 'challenge' else 'lesson' %}
+    <button type="button" class="workshop-nav-toggle" id="workshop-nav-toggle" data-items="{{ nav_items }}" aria-controls="workshop-nav" aria-expanded="false" aria-label="Show {{ nav_items }}" title="Show {{ nav_items }}">
       <span class="workshop-nav-toggle-icon" aria-hidden="true"></span>
     </button>
     <div class="workshop-nav-panel">
-    <nav class="workshop-nav" id="workshop-nav" inert aria-label="{{ 'Challenge chapters' if player_mode == 'challenge' else 'Guided player lessons' }}">
+    <nav class="workshop-nav" id="workshop-nav" inert aria-label="{{ 'Challenges' if player_mode == 'challenge' else 'Guided player lessons' }}">
       {% if mission_navigation %}
       {% for mission in mission_navigation %}
       {% set is_current = mission.lessons | selectattr('slug', 'equalto', selected) | list | length > 0 %}
@@ -137,7 +139,11 @@
       {% endfor %}
       {% else %}
       {% for item in lessons %}
-      <a href="/{{ game.slug }}/player/{{ item.slug }}" {% if item.slug == selected %}aria-current="page"{% endif %}>{{ item.title }}</a>
+      {% set label, separator, name = item.title.partition(': ') %}
+      <a class="workshop-nav-challenge" href="/{{ game.slug }}/player/{{ item.slug }}" {% if item.slug == selected %}aria-current="page"{% endif %}>
+        {% if separator %}<span>{{ label }}</span>{% endif %}
+        <strong>{{ name if separator else item.title }}</strong>
+      </a>
       {% endfor %}
       {% endif %}
     </nav>
@@ -151,9 +157,9 @@
     </header>
     {% endif %}
     <article class="lesson-content">{{ content | safe }}</article>
-    <nav class="lesson-pagination" aria-label="Lesson navigation">
-      {% if previous %}<a class="button button-quiet" href="/{{ game.slug }}/player/{{ previous.slug }}">&larr; Previous lesson</a>{% endif %}
-      {% if next %}<a class="button button-primary" href="/{{ game.slug }}/player/{{ next.slug }}">Next lesson &rarr;</a>{% endif %}
+    <nav class="lesson-pagination" aria-label="{{ page_type | capitalize }} navigation">
+      {% if previous %}<a class="button button-quiet" href="/{{ game.slug }}/player/{{ previous.slug }}">&larr; Previous {{ page_type }}</a>{% endif %}
+      {% if next %}<a class="button button-primary" href="/{{ game.slug }}/player/{{ next.slug }}">Next {{ page_type }} &rarr;</a>{% endif %}
     </nav>
   </main>
   <aside id="player-progress" class="player-progress" aria-labelledby="player-progress-title" hidden>

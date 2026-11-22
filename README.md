@@ -30,7 +30,7 @@ If you're following along during a live session:
 2. On the prepared Windows 11 lab VM, click the **Visual Studio Code** desktop
    icon. The **C:\workshop** folder should already be open; open a PowerShell
    terminal there.
-3. Follow the Player page's Guided or Challenge chapters. Add the supplied
+3. Follow the Player page's guided chapters or challenges. Add the supplied
    model/search settings, **GAME_MCP_URL**, and **GAME_API_KEY** to the existing
    **C:\workshop\.env** file. Keep credentials private.
 
@@ -64,7 +64,7 @@ Windows-specific setup steps.
 | Folder | Contents |
 | --- | --- |
 | [src/](src/README.md) | Shared game services, Agent42, and the reference player agent |
-| [player/](player/README.md) | Guided and challenge player chapters plus screenshots |
+| [player/](player/README.md) | Guided chapters, challenges, and shared screenshots |
 | [data/](data/README.md) | San Francisco city-guide source material for retrieval |
 | [docs/](docs/README.md) | Workshop overview, local setup, gameplay, and authoring references |
 | [infra/](infra/README.md) | azd shared-service deployment and inactive legacy workflows |

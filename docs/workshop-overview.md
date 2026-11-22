@@ -19,7 +19,7 @@ players.
 | [src/services/agent42/](../src/services/agent42/) | Standalone A2A transport expert. It compares car, walking, and bike routes using weather, traffic, Azure Maps, and rendered route maps. |
 | [src/agents/player/](../src/agents/player/) | Complete reference agent that authenticates to the game MCP server, asks Agent42 over A2A, queries the city guide, reads note images, and writes session logs. |
 | [data/city-guide/](../data/city-guide/) | San Francisco guide chapters used as source material for the retrieval challenge. |
-| [player/](../player/README.md) | Guided and Challenge Mode chapters used by the public Player experience. |
+| [player/](../player/README.md) | Guided chapters and story-led challenges used by the public Player experience. |
 | [docs/](README.md) | Supporting gameplay, setup, and authoring documentation. |
 | [infra/](../infra/README.md) | Shared-service infrastructure and inactive legacy deployment workflows. |
 | [scripts/](../scripts/README.md) | Local maintenance and load-testing utilities. |
@@ -130,8 +130,8 @@ publication.
 
 Share `http://localhost:8090/<slug>/player` with players (use the dashboard host
 in Azure). Guided Mode groups thirteen lessons into five chapters; Challenge Mode
-renders four outcome-focused game stages: setup and MCP, Agent42 travel, a
-Foundry IQ grounded question, and final arrival. Both use the game's name,
+offers five challenges: start the quest, travel with Agent42, solve a City Guide
+clue, reach the door (and read a note if present), and retell the journey. Both use the game's name,
 endpoint, dates, times, and timezone. **Preview player** serves the same content
 through the admin host for local development. Viewing the page requires no
 operator login. Players register with a nickname to receive their private API
