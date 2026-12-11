@@ -1,9 +1,9 @@
 # Add The Note Reader To Your Agent
 
-![The game agent calls read_secret_note to ask the Note Reader for the note's language, translation, and password, helping the player enter Microsoft Ignite](../assets/illustration-add-note-reader.png)
+![The game agent calls read_secret_note to ask the Note Reader for the note's language, translation, and password, helping the player through the door](../assets/illustration-add-note-reader.png)
 
 In this exercise, you give your game agent its last specialist: the **Note
-Reader**. In the previous mission, you stopped at the door of Microsoft Ignite
+Reader**. In the previous mission, you stopped at the door of {{ game_event }}
 because the host asked for a secret password. Now your game agent gets the
 **read_secret_note** tool, reads the note, and gets you through the door.
 

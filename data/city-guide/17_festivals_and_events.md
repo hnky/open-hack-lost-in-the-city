@@ -1,6 +1,6 @@
 # Chapter 17: Festivals & Annual Events
 
-*[← Chapter 16: LGBTQ+ San Francisco](16_lgbtq.md)  |  [Chapter 18: Day Trips from the City →](18_day_trips.md)*
+*[← Chapter 16: Sports in San Francisco](16_sports.md)  |  [Chapter 18: Day Trips from the City →](18_day_trips.md)*
 
 ---
 
@@ -23,10 +23,6 @@ A 12K footrace from the Embarcadero to Ocean Beach that has been run since 1912.
 ### Carnaval San Francisco (May)
 
 The Mission District's Carnaval, held on Memorial Day weekend, is the largest Carnaval in the western United States, celebrating Latin American and Caribbean cultures with music, dancing, and elaborate costumes.
-
-### SF Pride (June)
-
-One of the world's largest Pride celebrations. The parade runs down Market Street on the last Sunday of June; the Civic Center Plaza hosts two days of stages, vendors, and community organizations.
 
 ### Outside Lands (August)
 
@@ -52,4 +48,4 @@ The Mission District's Day of the Dead celebration is one of the most significan
 
 ---
 
-*[← Chapter 16: LGBTQ+ San Francisco](16_lgbtq.md)  |  [Chapter 18: Day Trips from the City →](18_day_trips.md)*
+*[← Chapter 16: Sports in San Francisco](16_sports.md)  |  [Chapter 18: Day Trips from the City →](18_day_trips.md)*

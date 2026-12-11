@@ -1,0 +1,66 @@
+{
+  "city": "Mexico City",
+  "story": "Open Hack Mexico City is about to start at the Microsoft offices at Vasco de Quiroga 3200 in Santa Fe, but you're in the middle of the Centro Histórico with a low battery, an event badge, and a chain of clues between you and the opening session. Cross the city, decode its landmarks, and reach Santa Fe before the doors close.",
+  "quests": [
+    {
+      "id": 1,
+      "name": "Race to the West",
+      "city_guide": "# Zócalo and Bellas Artes Guide\n\n## The Zócalo\n\nThe Zócalo, officially the Plaza de la Constitución, is the heart of the Centro Histórico. The Catedral Metropolitana and the Palacio Nacional stand around it. From the plaza, Madero Street, which is pedestrian-only, leads west to the Palacio de Bellas Artes and the Alameda Central.\n\n## Palacio de Bellas Artes\n\nConstruction of the Palacio de Bellas Artes began in 1904 to a design by Italian architect Adamo Boari. The Revolution interrupted the work, and Federico Mariscal finished it with art deco interiors. The Palacio de Bellas Artes opened in 1934. Its glass curtain shows the volcanoes Popocatépetl and Iztaccíhuatl.\n\n## Heading to Santa Fe\n\nSanta Fe is an office district on the far west side of the city. The Microsoft offices are at Vasco de Quiroga 3200, so the last leg is much longer than the walk between the landmarks of the Centro. Reception asks for official photo ID.",
+      "begin": {
+        "prompt": "You're in the Zócalo when your Open Hack Mexico City badge lights up. The opening session starts soon at the Microsoft offices in Santa Fe, but your route is locked. A message tells you to go to the white marble palace next to the Alameda Central and solve its clue.",
+        "flavor": "The giant flag waves over the plaza, organ grinders play on the corners, and the clock on your badge keeps ticking."
+      },
+      "missions": [
+        {
+          "id": "zocalo-to-bellas-artes",
+          "type": "move",
+          "start_address": "Plaza de la Constitución, Centro Histórico, Cuauhtémoc, 06060 Ciudad de México, Mexico",
+          "start_lat": 19.4326,
+          "start_lng": -99.1332,
+          "end_address": "Palacio de Bellas Artes, Av. Juárez S/N, Centro Histórico, Cuauhtémoc, 06050 Ciudad de México, Mexico",
+          "end_lat": 19.4355,
+          "end_lng": -99.1413,
+          "arrival_prompt": "You reach the plaza in front of the Palacio de Bellas Artes, facing the Alameda Central. An Open Hack volunteer is waiting by the entrance with the next clue.",
+          "complete_prompt": "The volunteer spots your badge among the crowd. 'Right on time. Solve the palace's clue and the route to Santa Fe will open.'"
+        },
+        {
+          "id": "bellas-artes-year",
+          "type": "question",
+          "mission": "In what year did the Palacio de Bellas Artes open?",
+          "arrival_prompt": "The volunteer points to the marble facade and says the building took decades to finish. Your badge asks: in what year did the palace open? Check the city guide.",
+          "complete_prompt": "1934 is correct. Your badge maps the final route from the Centro Histórico to the Microsoft offices in Santa Fe.",
+          "valid_answers": [
+            "1934"
+          ]
+        },
+        {
+          "id": "bellas-artes-to-santa-fe",
+          "type": "move",
+          "start_address": "Palacio de Bellas Artes, Av. Juárez S/N, Centro Histórico, Cuauhtémoc, 06050 Ciudad de México, Mexico",
+          "start_lat": 19.4355,
+          "start_lng": -99.1413,
+          "end_address": "Microsoft, Av. Vasco de Quiroga 3200, Centro de Ciudad Santa Fe, Álvaro Obregón, 01210 Ciudad de México, Mexico",
+          "end_lat": 19.3663,
+          "end_lng": -99.2645,
+          "arrival_prompt": "The clue is solved, but Santa Fe is on the far west side of the city and the countdown is almost over. Choosing the right route is key.",
+          "complete_prompt": "You arrive at the Microsoft offices at Vasco de Quiroga 3200 in Santa Fe. You show your official photo ID, and a host hands you a folded note at the door."
+        },
+        {
+          "id": "santa-fe-door-note",
+          "type": "question",
+          "uses_city_guide": false,
+          "image_url": "/player-assets/mexico-city-door-note.png",
+          "arrival_prompt": "The host asks you to read the note before entering.",
+          "mission": "What password is written on the note?",
+          "valid_answers": [
+            "Ajolote"
+          ],
+          "complete_prompt": "The host nods and opens the doors to Open Hack Mexico City."
+        }
+      ],
+      "end": {
+        "prompt": "You made it to Open Hack Mexico City by way of the Zócalo and the Palacio de Bellas Artes. The clue is solved, your badge is active, and the challenge can begin."
+      }
+    }
+  ]
+}

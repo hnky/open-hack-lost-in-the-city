@@ -42,6 +42,13 @@ class SeedGame:
     event_name: str
     quests_file: Path
     player_mode: str = "guided"
+    starts_at: str | None = None
+    ends_at: str | None = None
+    timezone: str = "UTC"
+
+    def schedule(self) -> GameSchedule:
+        return GameSchedule(player_mode=self.player_mode, starts_at=self.starts_at,
+                            ends_at=self.ends_at, timezone=self.timezone)
 
 
 SEED_GAMES = (
@@ -53,6 +60,19 @@ SEED_GAMES = (
         PHILADELPHIA_SEED_QUESTS_FILE,
         "challenge",
     ),
+    # Open Hack days run 16:00-23:00 CET, which is 09:00-16:00 local in these cities.
+    SeedGame("chicago", "Lost in Chicago", "Open Hack Chicago",
+             BASE_DIR / "quests-chicago.json", "challenge",
+             "2026-12-15T09:00", "2026-12-15T16:00", "America/Chicago"),
+    SeedGame("mexico-city", "Lost in Mexico City", "Open Hack Mexico City",
+             BASE_DIR / "quests-mexico-city.json", "challenge",
+             "2026-12-15T09:00", "2026-12-15T16:00", "America/Mexico_City"),
+    SeedGame("st-louis", "Lost in St. Louis", "Open Hack St. Louis",
+             BASE_DIR / "quests-st-louis.json", "challenge",
+             "2026-12-17T09:00", "2026-12-17T16:00", "America/Chicago"),
+    SeedGame("tel-aviv", "Lost in Tel Aviv", "Open Hack Tel Aviv",
+             BASE_DIR / "quests-tel-aviv.json", "challenge",
+             "2026-12-07T00:00", "2026-12-21T16:00", "Asia/Jerusalem"),
 )
 
 GAMES_TABLE = "games"
@@ -116,7 +136,7 @@ def init_storage() -> None:
                 seed.display_name,
                 quests=load_seed_quests(seed.slug),
                 event_name=seed.event_name,
-                schedule=GameSchedule(player_mode=seed.player_mode),
+                schedule=seed.schedule(),
             )
         except ResourceExistsError:
             # Another service may seed the same game during coordinated startup.
@@ -161,6 +181,45 @@ def get_game(slug: str) -> dict[str, Any] | None:
     except ResourceNotFoundError:
         return None
     return _game_info(e)
+
+
+def proctor_password_hash(slug: str) -> str | None:
+    try:
+        entity = _svc().get_table_client(GAMES_TABLE).get_entity("games", _validate_slug(slug))
+    except ResourceNotFoundError:
+        return None
+    return entity.get("proctor_password_hash")
+
+
+def save_proctor_password_hash(slug: str, verifier: str) -> None:
+    _svc().get_table_client(GAMES_TABLE).update_entity(
+        {"PartitionKey": "games", "RowKey": _validate_slug(slug), "proctor_password_hash": verifier},
+        mode=UpdateMode.MERGE,
+    )
+
+
+def create_proctor_session(slug: str, key: str, expires_at: int) -> None:
+    table = _svc().get_table_client(GAMES_TABLE)
+    partition = f"{_validate_slug(slug)}-proctors"
+    table.create_entity({"PartitionKey": partition, "RowKey": key, "expires_at": expires_at})
+    for row in table.query_entities("PartitionKey eq @partition and expires_at le @now",
+                                    parameters={"partition": partition, "now": int(datetime.now(timezone.utc).timestamp())},
+                                    select=["RowKey"]):
+        delete_proctor_session(slug, row["RowKey"])
+
+
+def proctor_session_expiry(slug: str, key: str) -> int:
+    try:
+        return int(_svc().get_table_client(GAMES_TABLE).get_entity(f"{_validate_slug(slug)}-proctors", key)["expires_at"])
+    except ResourceNotFoundError:
+        return 0
+
+
+def delete_proctor_session(slug: str, key: str) -> None:
+    try:
+        _svc().get_table_client(GAMES_TABLE).delete_entity(f"{_validate_slug(slug)}-proctors", key)
+    except ResourceNotFoundError:
+        pass
 
 
 def _game_info(e: TableEntity) -> dict[str, Any]:
@@ -395,7 +454,7 @@ def publish_draft(slug: str, revision: int) -> dict[str, Any]:
         raise ValueError("\n".join(errors))
     if state["version"] and json.loads(state["payload"]) == document:
         raise ValueError("There are no changes to publish.")
-    version = int(state["version"]) + 1
+    version = max([int(state["version"]), *(v["version"] for v in list_versions(slug))]) + 1
     published_at = utcnow_iso()
     state.update(payload=state["draft_payload"], version=version, revision=revision + 1, updated_at=published_at)
     try:
@@ -409,6 +468,69 @@ def publish_draft(slug: str, revision: int) -> dict[str, Any]:
         if exc.status_code not in (409, 412):
             raise
         raise ContentConflict("The draft changed during publication. Reload before publishing.") from exc
+    return load_draft(slug)
+
+
+def _story_shape(document: dict[str, Any]) -> list[tuple[Any, int]]:
+    return [(q.get("id"), len(q.get("missions") or [])) for q in document.get("quests", [])]
+
+
+def update_current_version(slug: str, revision: int) -> dict[str, Any]:
+    """Apply the saved draft to the live version, including players already on it."""
+    state = _content_state(slug)
+    if int(state["revision"]) != revision:
+        raise ContentConflict("The draft changed. Reload before updating.")
+    version = int(state["version"])
+    document = json.loads(state["draft_payload"])
+    errors = validate_document(document, publish=True)["errors"]
+    if errors:
+        raise ValueError("\n".join(errors))
+    current = json.loads(state["payload"])
+    if current == document:
+        raise ValueError("There are no changes to apply.")
+    if _story_shape(document) != _story_shape(current):
+        raise ValueError(
+            "Players' progress is tied to the quest and mission order. To add, remove, or reorder "
+            "quests or missions, publish a new version instead."
+        )
+    updated_at = utcnow_iso()
+    state.update(payload=state["draft_payload"], revision=revision + 1, updated_at=updated_at)
+    table = _svc().get_table_client(QUESTS_TABLE)
+    row = table.get_entity(slug, f"v{version}")
+    row.update(payload=state["payload"], updated_at=updated_at)
+    try:
+        table.submit_transaction([
+            ("update", row, {"mode": UpdateMode.REPLACE, "etag": row.metadata["etag"],
+                            "match_condition": MatchConditions.IfNotModified}),
+            ("update", state, {"mode": UpdateMode.REPLACE, "etag": state.metadata["etag"],
+                              "match_condition": MatchConditions.IfNotModified}),
+        ])
+    except HttpResponseError as exc:
+        if exc.status_code != 412:
+            raise
+        raise ContentConflict("The story changed during the update. Reload and try again.") from exc
+    return load_draft(slug)
+
+
+def set_current_version(slug: str, version: int, revision: int) -> dict[str, Any]:
+    """Make an earlier published version the one new players receive; the draft follows it."""
+    state = _content_state(slug)
+    if int(state["revision"]) != revision:
+        raise ContentConflict("The draft changed. Reload before switching versions.")
+    table = _svc().get_table_client(QUESTS_TABLE)
+    try:
+        row = table.get_entity(_validate_slug(slug), f"v{version}")
+    except ResourceNotFoundError as exc:
+        raise KeyError(f"Version {version} does not exist.") from exc
+    state.update(payload=row["payload"], draft_payload=row["payload"], version=version,
+                 revision=revision + 1, updated_at=utcnow_iso())
+    try:
+        table.update_entity(state, mode=UpdateMode.REPLACE, etag=state.metadata["etag"],
+                            match_condition=MatchConditions.IfNotModified)
+    except HttpResponseError as exc:
+        if exc.status_code != 412:
+            raise
+        raise ContentConflict("The story changed. Reload and try again.") from exc
     return load_draft(slug)
 
 
@@ -461,6 +583,30 @@ def list_players(slug: str) -> dict[str, dict[str, Any]]:
         out[e["RowKey"]] = json.loads(e.get("data") or "{}")
         out[e["RowKey"]].setdefault("game_version", 1)
     return out
+
+
+PLAYER_MODES = ("guided", "challenge")
+
+
+def effective_player_mode(game: dict[str, Any] | None, player: dict[str, Any] | None) -> str:
+    """The player's own mode if an operator set one, otherwise the game's mode."""
+    mode = (player or {}).get("player_mode")
+    if mode in PLAYER_MODES:
+        return mode
+    return (game or {}).get("player_mode") or "guided"
+
+
+def set_player_mode_by_ref(slug: str, player_ref: str, mode: str | None) -> bool:
+    for player_id, player in list_players(slug).items():
+        if (player.get("player_ref") or player_id) == player_ref:
+            def apply(record: dict[str, Any]) -> None:
+                if mode in PLAYER_MODES:
+                    record["player_mode"] = mode
+                else:
+                    record.pop("player_mode", None)
+            update_player(slug, player_id, apply)
+            return True
+    return False
 
 
 def delete_player(slug: str, player_id: str) -> None:

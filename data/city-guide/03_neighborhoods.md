@@ -46,7 +46,7 @@ One of the city's most pleasant neighborhoods for a slow afternoon. Independent 
 
 ### The Castro
 
-The historic center of San Francisco's LGBTQ+ community. Vibrant, colorful, and home to the legendary Castro Theatre, the GLBT History Museum, and countless bars and cafes.
+A lively neighborhood around Castro and Market Streets, home to the Castro Theatre, a 1922 movie palace, and many bars and cafes.
 
 ### The Mission
 

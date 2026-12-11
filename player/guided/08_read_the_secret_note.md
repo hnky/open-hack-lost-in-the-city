@@ -2,7 +2,7 @@
 
 ![Test the Note Reader separately: send an image of the secret note to the specialist, which detects the language, translates the text, and returns a SecretNote with language, translation, and password fields](../assets/illustration-note-reader-header.png)
 
-At the door of Microsoft Ignite, the host asks for a secret password. You
+At the door of {{ game_event }}, the host asks for a secret password. You
 remember the folded piece of paper you got at the start of your quest, but it's
 written in a strange language. Instead of guessing, your agent can ask a **Note
 Reader**: a small specialist agent that looks at a picture of the note, detects

@@ -13,6 +13,16 @@ players.
 
 ## What's in this repo
 
+The dashboard serves a private facilitator briefing at **/philadelphia/proctor**,
+including before the player window opens. Enter the event's proctor password
+on the sign-in screen; no username is needed. An administrator can set or replace it under
+**Philadelphia → Edit game → Proctor guide access**. Saving takes effect immediately,
+without publishing or restarting. Until the first save, the dashboard uses
+`PROCTOR_PASSWORD` if configured; otherwise the guide is disabled.
+Use a generated password, distribute it privately, and use HTTPS outside localhost.
+Use a separate browser profile for presenting the public player page. The answer
+key reflects the currently published version, not an individual player's save.
+
 | Path | Purpose |
 | --- | --- |
 | [src/services/game-server/](../src/services/game-server/) | Multi-game MCP server, read-only room dashboard, and FastAPI admin UI. State is stored in Azure Tables. |
@@ -26,9 +36,10 @@ players.
 
 ## How the game works
 
-1. The attendee registers with a nickname on the game's Player page, receives
-    a random quest, and copies the private player API key into **GAME_API_KEY**
-    in the agent's environment file.
+1. The attendee registers with a nickname on the game's Player page and copies
+   their private player API key into **GAME_API_KEY** in the agent's environment
+   file. In Challenge Mode, new players all receive the first quest in the
+   event's published quest list. Guided Mode chooses a quest at random.
 2. The player agent connects to the game's MCP endpoint, such as
     `http://localhost:8000/san-francisco/mcp`, using the key as a bearer token.
     It calls `begin_session()` to start or resume that player's game.
@@ -216,7 +227,7 @@ to select the latest compatible dependencies. Separate service environments
 remain recommended for isolation, but the player and game server now both use
 MCP SDK 2.x.
 
-The player requirements start at `agent-framework>=1.23.0,<2`,
+The player requirements start at `agent-framework>=1.24.0,<2`,
 `agent-framework-a2a>=1.0.0b261022,<2`, and `mcp>=2.2.0,<3`.
 Agent Framework 1.23's MCP integration explicitly supports SDK 2.x.
 The locally verified combination uses Agent Framework 1.23.0, its A2A
@@ -226,7 +237,9 @@ A2A prerelease minimum is intentional; do not add a blanket `--pre` or bypass
 dependency constraints with `--no-deps`. Run `python -m pip check` afterward.
 
 Azure AI Search can advertise `knowledge_base_retrieve` with optional Tasks
-support. Agent Framework 1.23 skips both optional and required Tasks tools.
+support. Agent Framework 1.23 skips both optional and required Tasks tools; from 1.24 it
+discovers the optional one, so the single-file challenge agents connect to the
+knowledge base with a plain `MCPStreamableHTTPTool`, exactly like the game server.
 The [City Guide helper](../src/agents/player/agent_city_guide.py) adapts only
 that tool's optional discovery metadata, using the SDK's public client API,
 so normal retrieval remains available. Required Tasks stay blocked, and the

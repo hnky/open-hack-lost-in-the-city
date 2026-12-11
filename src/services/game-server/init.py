@@ -53,7 +53,7 @@ def reset_storage(
                 game_name,
                 quests=quests,
                 event_name=game_event,
-                schedule=storage.GameSchedule(player_mode=seed.player_mode),
+                schedule=seed.schedule(),
             )
         )
         quest_count += len(quests.get("quests", []))

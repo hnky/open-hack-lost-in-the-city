@@ -11,7 +11,7 @@ import os
 import httpx
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, AsyncIterator
+from typing import Any, AsyncIterator, Literal
 from urllib.parse import urlsplit
 from zoneinfo import available_timezones
 
@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import storage
-from admin_auth import AuthStore, COOKIE_NAME, SESSION_SECONDS, Role, Session
+from admin_auth import AuthStore, COOKIE_NAME, SESSION_SECONDS, Role, Session, hash_password
 from dashboard import Dashboard
 from quest_validation import validate_document
 from game_schedule import GameSchedule, local_fields, game_availability
@@ -168,6 +168,10 @@ class LoginBody(BaseModel):
 class PasswordBody(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=12, max_length=128)
+
+
+class ProctorPasswordBody(BaseModel):
+    password: str = Field(min_length=12, max_length=128)
 
 
 async def limit_auth_body(request: Request) -> None:
@@ -333,6 +337,14 @@ def api_list_games() -> dict[str, Any]:
     return {"games": storage.list_games()}
 
 
+@app.put("/api/games/{slug}/proctor-password",
+         dependencies=[Depends(require_administrator), Depends(limit_auth_body)])
+def set_proctor_password(slug: str, payload: ProctorPasswordBody) -> dict[str, bool]:
+    existing_game(slug)
+    storage.save_proctor_password_hash(slug, hash_password(payload.password))
+    return {"ok": True}
+
+
 class GameCreateBody(GameSchedule):
     slug: str = Field(min_length=1, max_length=63)
     display_name: str = Field(min_length=1, max_length=150)
@@ -464,6 +476,26 @@ def api_publish(slug: str, payload: RevisionBody) -> dict[str, Any]:
         raise HTTPException(422, str(exc)) from exc
 
 
+@app.post("/api/games/{slug}/update-current", dependencies=[Depends(require_operator)])
+def api_update_current(slug: str, payload: RevisionBody) -> dict[str, Any]:
+    existing_game(slug)
+    try:
+        return storage.update_current_version(slug, payload.revision)
+    except storage.ContentConflict:
+        raise
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/games/{slug}/versions/{version}/make-current", dependencies=[Depends(require_operator)])
+def api_make_current(slug: str, version: int, payload: RevisionBody) -> dict[str, Any]:
+    existing_game(slug)
+    try:
+        return storage.set_current_version(slug, version, payload.revision)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'")) from exc
+
+
 @app.get("/api/games/{slug}/activity", dependencies=[Depends(require_operator)])
 def api_activity(slug: str) -> dict[str, Any]:
     game = existing_game(slug)
@@ -563,6 +595,18 @@ def api_players(slug: str) -> dict[str, Any]:
 @app.delete("/api/games/{slug}/players/{player_id}", dependencies=[Depends(require_operator)])
 def api_reset_player(slug: str, player_id: str) -> dict[str, Any]:
     storage.delete_player_by_ref(slug, player_id)
+    return {"ok": True}
+
+
+class PlayerModeBody(BaseModel):
+    mode: Literal["guided", "challenge"] | None = None
+
+
+@app.put("/api/games/{slug}/players/{player_id}/mode", dependencies=[Depends(require_operator)])
+def api_player_mode(slug: str, player_id: str, body: PlayerModeBody) -> dict[str, Any]:
+    existing_game(slug)
+    if not storage.set_player_mode_by_ref(slug, player_id, body.mode):
+        raise HTTPException(404, "Player not found")
     return {"ok": True}
 
 

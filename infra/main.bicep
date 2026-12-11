@@ -7,6 +7,9 @@ param environmentName string
 @description('Region for the shared services.')
 param location string
 
+@secure()
+param proctorPassword string = ''
+
 @description('Model region; defaults to the shared-services region.')
 param modelLocation string = ''
 
@@ -39,6 +42,7 @@ module services './shared-services.bicep' = {
   scope: rg
   params: {
     location: location
+    proctorPassword: proctorPassword
     tags: tags
     modelLocation: empty(modelLocation) ? location : modelLocation
     modelName: modelName

@@ -1,10 +1,10 @@
 # City Guide Part 2: Connect the Knowledge Base to Your Agent
 
-![A player at her laptop asks Where is Dolores Park? over MCP using knowledge_base_retrieve; the san-francisco-cityguide knowledge base in Foundry IQ answers The Mission](../assets/illustration-city-guide-mcp.png)
+![A player at her laptop asks the city guide a question over MCP using knowledge_base_retrieve, and the knowledge base in Foundry IQ answers](../assets/illustration-city-guide-mcp.png)
 
 Your quest asks a question about the city: **{{ player_quest_question }}**
 Instead of guessing, your agent can look up the answer in the
-**san-francisco-cityguide** knowledge base you created in part 1.
+**{{ game_kb_name }}** knowledge base you created in part 1.
 
 Every Foundry IQ knowledge base is also an MCP server, just like the game
 server. It offers one tool, **knowledge_base_retrieve**, that searches the city
@@ -24,7 +24,7 @@ lines. You will replace the two placeholders in the steps below:
 ```env
 AZURE_SEARCH_ENDPOINT=<Target>
 AZURE_SEARCH_KEY=<Key>
-AZURE_SEARCH_KNOWLEDGE_BASE_NAME=san-francisco-cityguide
+AZURE_SEARCH_KNOWLEDGE_BASE_NAME={{ game_kb_name }}
 ```
 
 ![Microsoft Foundry: 1 select Manage, 2 select Project details, 3 open Connections; in the CognitiveSearch row, Key goes to AZURE_SEARCH_KEY and Target goes to AZURE_SEARCH_ENDPOINT in .env](../assets/illustration-foundry-connected-resources.png)
@@ -46,7 +46,7 @@ Foundry project, not to Search.
 
 ## Create the City Guide tool
 
-![agent_city_guide.py in two parts: build_city_guide_tool connects to the san-francisco-cityguide knowledge base over MCP with your Search key on every request, for the game agent to use later; and main asks Where is Dolores Park? with gpt-5.6-luna through knowledge_base_retrieve to test the connection, which answers The Mission](../assets/illustration-city-guide-tool.png)
+![agent_city_guide.py in two parts: build_city_guide_tool connects to the {{ game_kb_name }} knowledge base over MCP with your Search key on every request, for the game agent to use later; and main asks Where is Dolores Park? with gpt-5.6-luna through knowledge_base_retrieve to test the connection, which answers The Mission](../assets/illustration-city-guide-tool.png)
 
 You create a new file, **agent_city_guide.py**, that turns the knowledge base
 into a tool your game agent can use. It does two things:
@@ -67,7 +67,7 @@ into a tool your game agent can use. It does two things:
    **agent_city_guide.py**. VS Code saves the file automatically.
 
 ```python-notype
-"""Direct MCP connection to the San Francisco city guide knowledge base."""
+"""Direct MCP connection to the {{ game_city }} city guide knowledge base."""
 
 import asyncio
 import logging
@@ -188,7 +188,7 @@ async def main() -> None:
 			),
 			tools=[city_guide],
 		)
-		response = await test_agent.run("What neighborhood is Dolores Park in?")
+		response = await test_agent.run("What neighborhood is {{ game_guide_place }} in?")
 		print(response.text)
 
 
@@ -209,11 +209,11 @@ Run **agent_city_guide.py** from the VS Code terminal:
 python agent_city_guide.py
 ```
 
-The test agent asks where Dolores Park is, and the knowledge base answers from
+The test agent asks where {{ game_guide_place }} is, and the knowledge base answers from
 the city guide. The exact wording can differ, but it looks like this:
 
 ```output-read
-Dolores Park is in the Mission District.
+{{ game_guide_place }} is in {{ game_guide_answer }}.
 ```
 
 If the script can't connect, check the three **AZURE_SEARCH_** lines in

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proctor sign-in | {{ city }}</title><link rel="stylesheet" href="/static/css/admin.css"><link rel="stylesheet" href="/static/css/proctor.css"></head>
+<body class="login-page"><main class="login-card"><div>
+<span class="eyebrow">PROCTOR GUIDE</span><h1>Proctor sign-in</h1>
+{% if enabled %}<p>Enter the event password to open your field guide.</p>
+<form method="post" action="/{{ slug }}/proctor/login">
+  <label for="password">Proctor password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus
+         {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+  {% if error %}<p id="login-error" role="alert">{{ error }}</p>{% endif %}
+  <button type="submit" class="button button-primary">Open proctor guide</button>
+</form>{% else %}<p>Proctor access isn't set up yet. Ask the event administrator to set a password.</p>{% endif %}
+<a href="/{{ slug }}/player">Here to play? Open the player page &rarr;</a></div></main></body></html>

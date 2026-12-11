@@ -1,0 +1,66 @@
+{
+  "city": "St. Louis",
+  "story": "Open Hack St. Louis is about to begin at the Microsoft office at 4220 Duncan Avenue in the Cortex Innovation District, but you are standing on the riverfront with a low battery, an event badge, and a trail of clues between you and the opening session. Navigate the city, read its landmarks, and reach Cortex before the doors close.",
+  "quests": [
+    {
+      "id": 1,
+      "name": "Arch to Cortex",
+      "city_guide": "# Gateway Arch and Union Station City Guide\n\n## Gateway Arch\n\nThe Gateway Arch, designed by Eero Saarinen, rises 630 feet above the Mississippi riverfront and was completed in 1965. Heading west from the Arch along Market Street and the Gateway Mall leads toward St. Louis Union Station.\n\n## St. Louis Union Station\n\nSt. Louis Union Station on Market Street opened in 1894. Architect Theodore Link designed its head house with a clock tower and the barrel-vaulted Grand Hall. Passenger trains no longer use it; the former station now holds a hotel, an aquarium and other attractions, while Amtrak stops at the nearby Gateway Transportation Center.\n\n## Continuing to Cortex\n\nThe Cortex Innovation District lies west of downtown near the Central West End. The Microsoft office at 4220 Duncan Avenue is there, several miles beyond Union Station, so the final leg is longer than the walk from the Arch.",
+      "begin": {
+        "prompt": "You are standing beneath the Gateway Arch when your Open Hack St. Louis badge lights up. The opening session begins soon at the Microsoft office in the Cortex Innovation District, but your route is locked. A message tells you to find the grand old railway station on Market Street and solve its clue.",
+        "flavor": "A cold wind comes off the Mississippi while the stainless steel curve of the Arch catches the morning light and your badge clock keeps counting down."
+      },
+      "missions": [
+        {
+          "id": "arch-to-union-station",
+          "type": "move",
+          "start_address": "Gateway Arch, 11 N 4th St, St. Louis, MO 63102, United States",
+          "start_lat": 38.624626,
+          "start_lng": -90.184964,
+          "end_address": "St. Louis Union Station, 1820 Market St, St. Louis, MO 63103, United States",
+          "end_lat": 38.628122,
+          "end_lng": -90.208026,
+          "arrival_prompt": "You reach St. Louis Union Station beneath its stone clock tower. Your badge points into the Grand Hall, where an Open Hack volunteer is waiting with the clue.",
+          "complete_prompt": "The volunteer spots your badge under the arched ceiling of the Grand Hall. 'Good timing. Solve the station clue and the route to Cortex will unlock.'"
+        },
+        {
+          "id": "union-station-year",
+          "type": "question",
+          "mission": "In what year did St. Louis Union Station open?",
+          "arrival_prompt": "The volunteer taps a blank space on an old timetable. 'This station has a birthday. Your city guide knows it.' The badge asks: in what year did St. Louis Union Station open?",
+          "complete_prompt": "1894 is accepted. The badge draws a final route west from Union Station to the Microsoft office in the Cortex Innovation District.",
+          "valid_answers": [
+            "1894"
+          ]
+        },
+        {
+          "id": "union-station-to-cortex",
+          "type": "move",
+          "start_address": "St. Louis Union Station, 1820 Market St, St. Louis, MO 63103, United States",
+          "start_lat": 38.628122,
+          "start_lng": -90.208026,
+          "end_address": "Microsoft, 4220 Duncan Ave, Suite 501, St. Louis, MO 63110, United States",
+          "end_lat": 38.634358,
+          "end_lng": -90.250297,
+          "arrival_prompt": "The clue is solved, but Cortex is several miles west of downtown and the opening countdown is nearly finished. Choosing the right route matters.",
+          "complete_prompt": "You reach the Microsoft office at 4220 Duncan Avenue in Cortex. A host hands you a folded note at the door."
+        },
+        {
+          "id": "cortex-door-note",
+          "type": "question",
+          "uses_city_guide": false,
+          "image_url": "/player-assets/st-louis-door-note.png",
+          "arrival_prompt": "The host asks you to read the note before entering.",
+          "mission": "What password is written on the note?",
+          "valid_answers": [
+            "Torbogen"
+          ],
+          "complete_prompt": "The host nods and opens the doors to Open Hack St. Louis."
+        }
+      ],
+      "end": {
+        "prompt": "You made it to Open Hack St. Louis through the Gateway Arch and Union Station. The clue is solved, your badge is active, and the challenge can begin."
+      }
+    }
+  ]
+}

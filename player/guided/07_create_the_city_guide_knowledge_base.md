@@ -34,18 +34,18 @@ a container named **city-guide**. You turn them into a knowledge base. On the
 
 ### Basic configuration
 
-![The Create a new knowledge base form: 1 Name san-francisco-cityguide, 2 the description; under Improve retrieval, 3 Chat completions model gpt-5.6-luna, 4 Retrieval reasoning effort Low, 5 the retrieval instructions](../assets/illustration-foundry-iq-configure.png)
+![The Create a new knowledge base form: 1 Name, 2 Description; under Improve retrieval, 3 Chat completions model gpt-5.6-luna, 4 Retrieval reasoning effort Low, 5 the retrieval instructions](../assets/illustration-foundry-iq-configure.png)
 
 Fill in **Name** and **Description**, then expand **Improve retrieval** to
 configure the remaining three settings:
 
 | # | Setting | Value |
 | --- | --- | --- |
-| 1 | **Name** | san-francisco-cityguide |
-| 2 | **Description** | San Francisco city guide with neighborhoods, history, food, culture, transit, and local knowledge. |
+| 1 | **Name** | {{ game_kb_name }} |
+| 2 | **Description** | {{ game_city }} city guide with neighborhoods, history, food, culture, transit, and local knowledge. |
 | 3 | **Chat completions model** | gpt-5.6-luna |
 | 4 | **Retrieval reasoning effort** | Low |
-| 5 | **Retrieval instructions** | Search the San Francisco city guide. Prefer chapters about neighborhoods, landmarks, and local knowledge. |
+| 5 | **Retrieval instructions** | Search the {{ game_city }} city guide. Prefer chapters about neighborhoods, landmarks, and local knowledge. |
 
 ### Knowledge sources
 
@@ -76,7 +76,7 @@ passages and indexes them, so it can find the right passage for each question.
 4. Click **Create** at the bottom of the window. The window closes, and your
    new Azure Blob Storage source appears under **Knowledge sources**.
 5. Click **Save knowledge base** at the top right of the page. This creates
-   the **san-francisco-cityguide** knowledge base with the settings and the
+   the **{{ game_kb_name }}** knowledge base with the settings and the
    source you just added.
 
 Foundry IQ now reads the city guide and indexes it. This takes a minute or two.
@@ -87,9 +87,9 @@ Foundry IQ now reads the city guide and indexes it. This takes a minute or two.
 
 Try the knowledge base with a quick test agent in the portal.
 
-![Test the knowledge base in three steps: 1 Use in agent, 2 name it test-agent, 3 ask a question; the test-agent playground shows san-francisco-cityguide under Knowledge and answers that Dolores Park is in The Mission](../assets/illustration-foundry-iq-test-agent.webp)
+![Test the knowledge base in three steps: 1 Use in agent, 2 name it test-agent, 3 ask a question; the test-agent playground shows the knowledge base under Knowledge and answers from the city guide](../assets/illustration-foundry-iq-test-agent.webp)
 
-1. On the **san-francisco-cityguide** knowledge base page, click
+1. On the **{{ game_kb_name }}** knowledge base page, click
    **Use in an agent**.
 2. Name the agent **test-agent** and create it.
    If you see **Use the Microsoft Copilot harness**, leave it at its default
@@ -97,17 +97,17 @@ Try the knowledge base with a quick test agent in the portal.
 3. In the agent's chat, ask:
 
 ```text
-What neighborhood is Dolores Park in?
+What neighborhood is {{ game_guide_place }} in?
 ```
 
-The answer mentions **The Mission**. Under **Knowledge**, you see
-**san-francisco-cityguide**, so the answer came from your knowledge base. If it
+The answer mentions **{{ game_guide_answer }}**. Under **Knowledge**, you see
+**{{ game_kb_name }}**, so the answer came from your knowledge base. If it
 says it can't find the answer, wait a minute while indexing finishes and ask
 again.
 
 ## What You Learned
 
-![Ready for the next mission: Foundry IQ and Azure AI Search connected, city guide chapters indexed, san-francisco-cityguide configured with gpt-5.6-luna, and tested with test-agent. Next, connect your Python City Guide over MCP.](../assets/illustration-foundry-iq-recap.png)
+![Ready for the next mission: Foundry IQ and Azure AI Search connected, city guide chapters indexed, the knowledge base configured with gpt-5.6-luna, and tested with test-agent. Next, connect your Python City Guide over MCP.](../assets/illustration-foundry-iq-recap.png)
 
 You built the knowledge your City Guide needs, without writing any code:
 
@@ -117,12 +117,12 @@ You built the knowledge your City Guide needs, without writing any code:
   chapters from Blob Storage, and Foundry IQ split them into small passages and
   indexed them with the **text-embedding-3-small** model.
 - A **knowledge base** combines one or more sources with the settings for
-  searching them. Yours, **san-francisco-cityguide**, plans each search with
+  searching them. Yours, **{{ game_kb_name }}**, plans each search with
   **gpt-5.6-luna** and uses your retrieval instructions to focus on the city
   guide.
-- You tested it with **test-agent** in the portal. The answer, **The Mission**,
+- You tested it with **test-agent** in the portal. The answer, **{{ game_guide_answer }}**,
   came from the city guide, not from what the model already knew.
 
 Every Foundry IQ knowledge base is also an MCP server, so any agent can use it.
-In part 2, you prepare a direct MCP connection to **san-francisco-cityguide**
+In part 2, you prepare a direct MCP connection to **{{ game_kb_name }}**
 in Python, ready for your game agent.

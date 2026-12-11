@@ -14,6 +14,19 @@ function scheduleValues(form) {
   };
 }
 
+document.getElementById('proctor-password-form')?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  Admin.busy(form.querySelector('button[type="submit"]'), async () => {
+    await Admin.api(`/api/games/${document.body.dataset.slug}/proctor-password`, {
+      method: 'PUT',
+      body: JSON.stringify({ password: form.querySelector('input').value }),
+    });
+    form.reset();
+    Admin.notify('Proctor password saved.');
+  });
+});
+
 document.getElementById('schedule-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.currentTarget;

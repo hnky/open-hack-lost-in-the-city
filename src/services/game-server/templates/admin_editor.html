@@ -6,10 +6,11 @@
     <div class="actions">
       <button id="reload-draft" class="button button-quiet" disabled>Reload</button>
       <button id="save-draft" class="button button-quiet" disabled>Save draft</button>
-      <button id="publish-draft" class="button button-primary" disabled>Publish</button>
+      <button id="update-current" class="button button-quiet" disabled title="Apply the saved draft to the current version, including players already on it">Update current version</button>
+      <button id="publish-draft" class="button button-primary" disabled>Publish new version</button>
     </div>
     <div class="version-manager">
-      <div class="actions"><label for="version-management">Published version</label><select id="version-management" disabled></select><button id="delete-version" class="button button-danger" disabled>Delete</button></div>
+      <div class="actions"><label for="version-management">Published version</label><select id="version-management" disabled></select><button id="make-current" class="button button-quiet" disabled>Make current</button><button id="delete-version" class="button button-danger" disabled>Delete</button></div>
       <span id="version-delete-status" class="muted" aria-live="polite">Loading versions...</span>
     </div>
   </div>
@@ -59,6 +60,17 @@
         </div>
       </form>
     </article>
+    {% if role == 'admin' %}
+    <article class="panel" id="proctor-access">
+      <h3>Proctor guide access</h3>
+      <p>Proctors use this password to open the <a href="{{ dashboard_url }}/{{ game.slug }}/proctor" target="_blank" rel="noopener">proctor guide</a>. Saving a new password signs out current proctors.</p>
+      <form method="post" id="proctor-password-form" class="form-grid">
+        <div class="field"><label for="proctor-password">New proctor password (12–128 characters)</label>
+          <input type="password" id="proctor-password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+        <div class="form-footer"><button type="submit" class="button button-primary">Save proctor password</button></div>
+      </form>
+    </article>
+    {% endif %}
     <article class="panel">
       <div class="panel-heading"><h3>Player experience</h3><span class="mode-pill badge" data-player-mode>{{ 'Challenge mode' if game.player_mode == 'challenge' else 'Guided mode' }}</span></div>
       <div class="field">
@@ -105,6 +117,6 @@
 </dialog>
 {% endblock %}
 {% block game_scripts %}
-<script src="/static/js/admin_editor.js"></script>
-<script src="/static/js/admin_schedule.js"></script>
+<script src="/static/js/admin_editor.js?v=versions-v1"></script>
+<script src="/static/js/admin_schedule.js?v=proctor-v1"></script>
 {% endblock %}

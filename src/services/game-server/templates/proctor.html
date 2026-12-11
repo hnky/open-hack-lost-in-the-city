@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ doc.city or game.display_name }} | Proctor guide</title><link rel="stylesheet" href="/static/css/admin.css"><link rel="stylesheet" href="/static/css/proctor.css"></head>
+<body>
+{% set main, route = routes[0] if routes else (none, none) %}
+<header class="proctor-header"><div class="wrap">
+  <form action="/{{ game.slug }}/proctor/logout" method="post" class="signout"><button type="submit" class="button button-quiet">Sign out</button></form>
+  <span class="eyebrow">PROCTOR GUIDE</span>
+  <h1>{{ game.event_name or game.display_name }}</h1>
+  <p class="lead">Attendees build a Python agent that travels to the event for them. You make sure they get there.</p>
+  <ul class="facts"><li><b>5</b> challenges</li>{% if main %}<li><b>{{ main.name }}</b> for everyone</li>{% endif %}<li>Content <b>v{{ version }}</b></li></ul>
+  <nav aria-label="On this page"><a href="#about">The event</a><a href="#ready">What's ready</a><a href="#anywhere">Without Skillable</a><a href="#story">The story</a><a href="#challenges">Challenges</a></nav>
+</div></header>
+<main class="wrap">
+
+<section id="about"><span class="eyebrow">THE EVENT</span><h2>What is this Open Hack?</h2>
+<p class="intro"><b>Lost in the City</b> is a game, and an Open Hack in one. A traveler is lost in {{ doc.city or game.display_name }} and has to reach the Open Hack venue. Attendees do not play it by hand. They write a Python AI agent that plays it for them.</p>
+<p class="intro">The agent reads the quest from the game server, asks another agent, Agent42, how to travel, finds clues in the city guide, and reports each step back to the game server. The game server keeps score and knows where the traveler really is. Attendees learn agent building by getting their agent to the finish.</p>
+<div class="panel day"><h3>Schedule of the day</h3>
+  <ol class="schedule">
+    <li><time>9:00 – 9:30 AM</time><div><b>Welcome, check-in and coffee</b></div></li>
+    <li><time>9:30 – 10:15 AM</time><div><b>Open Hack challenge overview</b></div></li>
+    <li><time>10:15 – 10:45 AM</time><div><b>Introduction to Microsoft Foundry</b></div></li>
+    <li><time>10:45 – 11:15 AM</time><div><b>Agentic use of VS Code and GitHub Copilot</b></div></li>
+    <li><time>11:15 – 11:30 AM</time><div><b>Open Hack coaches and resources</b></div></li>
+    <li><time>11:30 AM – 12:30 PM</time><div><b>Lunch</b><span>Meal, beverages and snacks provided</span></div></li>
+    <li class="hack"><time>12:30 – 3:30 PM</time><div><b>Open Hack</b><span>Attendees work through the five challenges. This is when you are on the floor.</span></div></li>
+    <li><time>3:30 – 4:00 PM</time><div><b>Event recap and closing</b></div></li>
+  </ol></div>
+<div class="split triple">
+  <div class="panel"><h3>Challenge Mode</h3><p>This room runs Challenge Mode. Attendees get a goal for each chapter, not a script. They decide how to build it, and open a hint when they are stuck. Hints show the idea first and the code last.</p></div>
+  <div class="panel"><h3>Five challenges</h3><p>Each challenge adds to the same agent: an agent harness with the game's MCP tools, Agent42 over A2A, a Foundry IQ knowledge base built from the city guide, and a custom tool that reads the note at the door. The fifth is a recap of all of it.</p></div>
+  <div class="panel"><h3>Your role as proctor</h3><p>You are the person in the room. Walk around, check that people are moving, and unblock the stuck ones. Ask a question before you give an answer, and send them to the hints before you show code. This guide has the story, what done looks like for each challenge, and every code sample.</p></div>
+</div></section>
+
+<section id="ready"><span class="eyebrow">BEFORE THEY ARRIVE</span><h2>What attendees start with</h2>
+<p class="intro">Nothing to install and nothing for you to prepare on their machines. Every Open Hack attendee gets a Skillable lab VM that is already set up. They read the instructions on the player page and work in the VM.</p>
+<div class="split">
+  <div class="panel"><h3>In their Skillable lab VM</h3><ul class="ticks">
+    <li>Windows 11 with <b>Visual Studio Code</b> on the desktop, opening <b>C:\workshop</b>, and a PowerShell terminal in the same folder</li>
+    <li>Python with the workshop packages already installed: Microsoft Agent Framework (with A2A), the MCP client, python-dotenv and httpx</li>
+    <li>A <b>.env</b> file waiting for their values</li>
+    <li>Their own Microsoft Foundry project, signed in with the credentials on the Skillable <b>Resources</b> tab</li>
+    <li>An Azure AI Search resource and a storage account for the city guide</li></ul>
+    <h4 class="sub">Models already deployed in the Foundry project</h4>
+    <ul class="models">
+      <li><b>gpt-5.6-luna</b><span>The player agent, knowledge base retrieval, and reading the note (it accepts images)</span></li>
+      <li><b>gpt-4.1-mini</b><span>Content extraction when the city guide becomes a knowledge source</span></li>
+      <li><b>text-embedding-3-small</b><span>Turns the city guide into vectors for search</span></li></ul></div>
+  <div class="panel"><h3>Hosted for the event</h3>
+    <dl class="endpoints">
+      <div><dt>Player page <small>what attendees get</small></dt><dd><a href="{{ links.player }}" target="_blank" rel="noopener">{{ links.player }}</a></dd></div>
+      <div><dt>Game MCP Server</dt><dd><code>{{ links.mcp }}</code></dd></div>
+      <div><dt>Agent42</dt><dd><code>{{ links.agent42 }}</code><br><a href="{{ links.agent42_card }}" target="_blank" rel="noopener">Agent card</a></dd></div>
+      <div><dt>Room dashboard</dt><dd><a href="{{ links.dashboard }}" target="_blank" rel="noopener">{{ links.dashboard }}</a></dd></div>
+    </dl>
+    <p class="note-line">The Game MCP Server and Agent42 are protocol endpoints for agents, not web pages. Both need the player's private key.</p></div>
+</div>
+<div class="panel player-page"><h3>The player page is the attendee's whole experience</h3>
+  <p>Everything attendees read, copy and track is on one page, <a href="{{ links.player }}" target="_blank" rel="noopener">{{ links.player }}</a>. It is only open during the game's play window. Outside it, they see a closed message and a countdown.</p>
+  <div class="split triple">
+    <div><h4>Register</h4><p>They choose a nickname. The page creates their private game key and remembers them in their browser. The key is the bearer token for both the Game MCP Server and Agent42.</p></div>
+    <div><h4>Follow five challenges</h4><p>The chapters are in a side menu. Their name, MCP URL, key, quest question and Agent42 advice are filled into the text, so they copy values straight from it into <b>.env</b>.</p></div>
+    <div><h4>Check Your Quest</h4><p>A live view of what the game server has recorded: story so far, Agent42's advice with its route on a map, and where they are. It shows the game's record, not what their agent claims.</p></div>
+    <div><h4>Download the city guide</h4><p>Challenge 3 has a button for the event's city guide ZIP, for upload to their lab storage account.</p></div>
+    <div><h4>Open hint panels</h4><p>Code samples and explanations open as overlays on the same page, so players don't leave their chapter.</p></div>
+  </div></div>
+<figure class="architecture"><img class="illustration" src="/player-assets/illustration-welcome-what-you-build.webp" alt="Your agent connects to the game server, Agent42 and the city guide">
+  <div class="links">
+    <div class="link"><i>1</i><b>Game MCP</b><span>quest + answers</span></div>
+    <div class="link"><i>2</i><b>Agent42</b><span>A2A travel advice</span></div>
+    <div class="link"><i>3</i><b>City guide</b><span>Foundry IQ they build</span></div>
+    <div class="link"><i>4</i><b>Note reader</b><span>custom tool they write</span></div>
+  </div>
+  <figcaption>Each challenge adds one connection to the same agent.</figcaption>
+</figure></section>
+
+<section id="anywhere"><span class="eyebrow">NO LAB VM?</span><h2>You can do this without Skillable</h2>
+<p class="intro">Skillable only saves setup time. The challenges work the same on any laptop, so use this for someone whose lab VM won't start, or to try the Open Hack yourself.</p>
+<div class="split">
+  <div class="panel"><h3>What they need</h3><ul class="ticks">
+    <li>Python 3.11 or newer and VS Code</li>
+    <li>A Microsoft Foundry project with the three models from the list above deployed</li>
+    <li>An Azure AI Search resource and a storage account, for challenge 3</li>
+    <li>The player page link and the player key shown on it</li></ul></div>
+  <div class="panel"><h3>Set up in four steps</h3><ol class="ticks">
+    <li>Make a folder and open it in VS Code</li>
+    <li>Save the <b>requirements.txt</b> below in it</li>
+    <li>Run <code>python -m venv .venv</code>, activate it, then <code>pip install -r requirements.txt</code></li>
+    <li>Create a <b>.env</b> and <b>agent.py</b> from challenge 1, then follow the player page as normal</li></ol></div>
+</div>
+<div class="panel"><div class="listing"><h5>requirements.txt</h5>
+  <pre class="agent"><code>{% for line in requirements %}<span class="ln">{{ line }}</span>{% endfor %}</code></pre></div></div>
+</section>
+
+<section id="story"><span class="eyebrow">THE QUEST</span><h2>The story</h2>
+<p class="intro">{{ doc.story }}</p>
+{% if main %}
+<div class="story-grid">
+  <div class="panel map-panel"><h3>{{ main.name }}</h3>
+  <p>{{ main.begin.prompt }}</p>
+  {% if route.stops|length > 1 and has_map %}
+  <img class="route-map" src="/{{ game.slug }}/proctor/map.png?quest=0" alt="Map of the route: {% for s in route.stops %}{{ s.name }}{% if not loop.last %}, then {% endif %}{% endfor %}">
+  <ol class="stops">{% for s in route.stops %}<li>{{ s.name }}</li>{% endfor %}</ol>
+  <p class="caption"><b>{{ route.total_km }} km</b> in total. Downtown is a speck next to the trip to the event.</p>
+  {% elif route.stops|length > 1 %}
+  <svg viewBox="0 0 600 {{ route.height }}" role="img" aria-label="Route drawn to scale: {% for s in route.stops %}{{ s.name }}{% if not loop.last %}, then {% endif %}{% endfor %}">
+    <polyline points="{% for s in route.stops %}{{ s.x }},{{ s.y }} {% endfor %}" class="path"/>
+    {% for s in route.stops %}<circle cx="{{ s.x }}" cy="{{ s.y }}" r="8" class="dot dot{{ loop.index0 % 3 }}"/>
+    <text x="{{ s.x }}" y="{{ s.y - 18 if loop.index0 is even else s.y + 32 }}" text-anchor="{{ 'start' if s.x < 120 else 'end' if s.x > 480 else 'middle' }}">{{ s.name }}</text>{% endfor %}
+  </svg>
+  <p class="caption">Drawn to scale from the quest's coordinates. Downtown is a speck next to the trip to the event: <b>{{ route.total_km }} km</b> in total.</p>
+  {% endif %}</div>
+  <ol class="timeline">
+  {% for step in route.steps %}
+    <li class="{{ step.kind }}"><span class="kind">{{ {'move': 'Travel', 'clue': 'Clue', 'note': 'The note'}[step.kind] }}</span>
+    {% if step.kind == 'move' %}<h3>{{ step.start }} <em>→</em> {{ step.end }}</h3><p class="km">{{ step.km }} km{% if step.km < 3 %} · short enough to walk{% else %} · too far to walk{% endif %}</p>
+    {% else %}<h3>{{ step.mission }}</h3>
+      {% if step.answers %}<p class="answer"><span>Answer</span><b>{{ step.answers|join(' / ') }}</b></p>{% endif %}
+      {% if step.image %}<img class="note" loading="lazy" src="{{ step.image }}" alt="The note handed over at the door">{% endif %}{% endif %}
+    <p>{{ step.prompt }}</p></li>
+  {% endfor %}
+  </ol>
+</div>
+<p class="callout"><b>Ending:</b> {{ main.end.prompt }}</p>
+{% endif %}
+{% if routes|length > 1 %}<details class="more"><summary>The other {{ routes|length - 1 }} quest{{ 's' if routes|length > 2 }} in this story</summary>
+  <p>Challenge Mode players all get the first quest. Guided Mode players and anyone who registered earlier may have another one, or an older version of this one.</p>
+  <ul>{% for q, r in routes[1:] %}<li><b>{{ q.name }}:</b> {% for s in r.steps if s.kind == 'move' %}{{ s.start }} → {{ s.end }}{% if not loop.last %}; {% endif %}{% endfor %}
+    {% for s in r.steps if s.answers %}<span class="chip">{{ s.answers|join(' / ') }}</span>{% endfor %}</li>{% endfor %}</ul></details>{% endif %}
+</section>
+
+<section id="challenges"><span class="eyebrow">THE WORKSHOP</span><h2>The five challenges</h2>
+<p class="intro">Players work through them in order on the player page. Each one adds a capability and ends with a check in <b>Your Quest</b>.</p>
+{% for c in challenges %}{% set cd = code[loop.index0] %}
+<article class="challenge"><div class="num">{{ loop.index }}</div><div class="body">
+  <header><h3>{{ c.title }}</h3><span class="badge">{{ c.skill }}</span></header>
+  {% if cd.image %}<img class="illustration" loading="lazy" src="{{ cd.image }}" alt="">{% endif %}
+  <p class="idea">{{ c.idea }}</p>
+  <div class="cols"><div><h4>Players</h4><ul>{% for d in c.does %}<li>{{ d }}</li>{% endfor %}</ul></div>
+  <div><h4>Done when</h4><p>{{ c.done }}</p>
+  {% if loop.index == 3 %}{% for s in route.steps if s.kind == 'clue' %}<p class="answer"><span>Answer</span><b>{{ s.answers|join(' / ') }}</b></p>{% endfor %}{% endif %}
+  {% if loop.index == 4 %}{% for s in route.steps if s.kind == 'note' %}<p class="answer"><span>Password</span><b>{{ s.answers|join(' / ') }}</b></p>{% endfor %}{% endif %}</div></div>
+  {% if c.stuck %}<details><summary>If a team is stuck</summary><ul>{% for x in c.stuck %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endif %}
+  <p class="ask"><span>Ask them</span>“{{ c.ask }}”</p>
+  <div class="listing"><h5>Code for this challenge: agent.py{% if loop.last %}, the finished agent{% endif %}</h5>
+    <p class="listing-note">{% if loop.last %}The same file as challenge 4. Nothing new here, it ties everything together.{% elif loop.first %}The whole file, start to finish.{% else %}The whole file. Green lines are new in this challenge, the rest is carried over.{% endif %}
+</p>
+    <h5>.env at this point</h5>
+    <pre class="agent"><code>{% for line, new in cd.env %}<span class="ln{{ ' add' if new and cd.mark }}">{{ line }}</span>{% endfor %}</code></pre>
+    <h5>agent.py</h5>
+    <pre class="agent"><code>{% for line, new in cd.code %}<span class="ln{{ ' add' if new and cd.mark }}">{{ line or ' ' }}</span>{% endfor %}</code></pre></div>
+</div></article>
+{% endfor %}</section>
+
+</main>
+<footer class="wrap">For proctors only. This page contains answers.</footer>
+</body></html>

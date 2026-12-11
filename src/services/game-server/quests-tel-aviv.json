@@ -1,0 +1,66 @@
+{
+  "city": "Tel Aviv",
+  "story": "Open Hack Tel Aviv is about to begin at the Microsoft office in the Midtown towers, but you are in the middle of the Carmel Market with a low battery, an event badge, and a trail of clues between you and the opening session. Read the city's Bauhaus buildings, follow the clues, and reach Midtown before the doors close.",
+  "quests": [
+    {
+      "id": 1,
+      "name": "Bauhaus Trail",
+      "city_guide": "# Carmel Market and Bauhaus Guide\n\n## Carmel Market\n\nThe Carmel Market is Tel Aviv's busiest open-air market, a long street of stalls selling fruit, vegetables, spices, sweets, flowers and household goods. Walking north from the market leads toward Dizengoff Street.\n\n## Bauhaus Architecture and the Bauhaus Center\n\nCentral Tel Aviv has thousands of rounded buildings in the Bauhaus and International Style. UNESCO listed Tel Aviv's Bauhaus architecture as a World Heritage Site in 2003. The Bauhaus Center on Dizengoff Street is a small gallery and shop about this architecture.\n\n## Continuing to Midtown\n\nThe Microsoft office is in the Midtown towers at 144 Menachem Begin Road, east of the city center. Walking east from Dizengoff Street leads to the tall towers along the main road.",
+      "begin": {
+        "prompt": "You are standing among the fruit stalls of the Carmel Market when your Open Hack Tel Aviv badge lights up. The opening session begins soon at the Microsoft office in the Midtown towers, but your route is locked. A message tells you to find the Bauhaus Center on Dizengoff Street and solve its clue.",
+        "flavor": "Vendors call out their prices, the smell of fresh bread and spices drifts between the stalls, and the morning sun lights up the Bauhaus balconies while your badge clock keeps counting down."
+      },
+      "missions": [
+        {
+          "id": "carmel-market-to-bauhaus-center",
+          "type": "move",
+          "start_address": "Carmel Market, HaCarmel St, Tel Aviv, Israel",
+          "start_lat": 32.0683,
+          "start_lng": 34.7686,
+          "end_address": "Bauhaus Center, 77 Dizengoff St, Tel Aviv, Israel",
+          "end_lat": 32.079,
+          "end_lng": 34.7737,
+          "arrival_prompt": "You reach the Bauhaus Center on Dizengoff Street. Rounded balconies curve along the street, and an Open Hack volunteer is waiting by the door with the clue.",
+          "complete_prompt": "The volunteer spots your badge. 'Good timing. Solve the Bauhaus clue and the route to the Microsoft office will unlock.'"
+        },
+        {
+          "id": "bauhaus-unesco-year",
+          "type": "question",
+          "mission": "In what year did UNESCO list Tel Aviv's Bauhaus architecture as a World Heritage Site?",
+          "arrival_prompt": "The volunteer taps the badge. Before the final route unlocks, you must name the year UNESCO recognized the Bauhaus buildings around you. The city guide can help.",
+          "complete_prompt": "2003 is accepted. The badge draws a final route from Dizengoff Street to the Midtown towers.",
+          "valid_answers": [
+            "2003"
+          ]
+        },
+        {
+          "id": "bauhaus-center-to-midtown",
+          "type": "move",
+          "start_address": "Bauhaus Center, 77 Dizengoff St, Tel Aviv, Israel",
+          "start_lat": 32.079,
+          "start_lng": 34.7737,
+          "end_address": "Microsoft Reactor, Midtown, 144 Menachem Begin Rd, Floor 50, Tel Aviv, Israel",
+          "end_lat": 32.0738,
+          "end_lng": 34.7926,
+          "arrival_prompt": "The clue is solved, and the Midtown towers rise to the east. The opening countdown is nearly finished, so choose your route well.",
+          "complete_prompt": "You reach the Microsoft office in the Midtown towers. A host checks your ID and hands you a folded note at the door."
+        },
+        {
+          "id": "midtown-door-note",
+          "type": "question",
+          "uses_city_guide": false,
+          "image_url": "/player-assets/tel-aviv-door-note.png",
+          "arrival_prompt": "The host asks you to read the note before entering.",
+          "mission": "What password is written on the note?",
+          "valid_answers": [
+            "Girasole"
+          ],
+          "complete_prompt": "The host nods and opens the doors to Open Hack Tel Aviv."
+        }
+      ],
+      "end": {
+        "prompt": "You made it to Open Hack Tel Aviv from the Carmel Market past the Bauhaus Center. The clue is solved, your badge is active, and the challenge can begin."
+      }
+    }
+  ]
+}

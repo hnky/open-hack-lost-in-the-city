@@ -505,8 +505,47 @@
 .lesson-content p, .lesson-content li { color: #3b3d34; }
 .lesson-content h1 { max-width: 28ch; margin: 0 0 1.25rem; font-size: clamp(2rem, 3.2vw, 2.6rem); line-height: 1.15; letter-spacing: -.035em; font-weight: 650; }
 .lesson-content h2 { margin: 3rem 0 .75rem; font-size: 1.45rem; line-height: 1.3; letter-spacing: -.02em; font-weight: 600; }
+.lesson-content[data-player-mode="challenge"] h2 { font-size: 1.7rem; }
 .lesson-content h3 { margin: 2rem 0 .5rem; font-size: 1.15rem; letter-spacing: -.01em; font-weight: 600; }
+.lesson-content[data-player-mode="challenge"] h3:has(+ p > strong:only-child) {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin: 3rem 0 .35rem;
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.lesson-content[data-player-mode="challenge"] h3:has(+ p > strong:only-child)::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.lesson-content[data-player-mode="challenge"] h3 + p:has(> strong:only-child) {
+  margin: 0 0 .75rem;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+  line-height: 1.25;
+}
 .lesson-content li + li { margin-top: .35rem; }
+.lesson-content[data-lesson="04_retrace_your_quest"] > ol {
+  display: grid;
+  gap: .75rem;
+}
+.lesson-content[data-lesson="04_retrace_your_quest"] > ol > li {
+  margin: 0;
+  padding: 1rem 1rem 1rem 3.25rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+}
+.lesson-content[data-lesson="04_retrace_your_quest"] > ol > li::before {
+  top: 1.15rem;
+  left: 1rem;
+}
+.lesson-content[data-lesson="04_retrace_your_quest"] > ol > li > p { margin: 0; }
+.lesson-content[data-lesson="04_retrace_your_quest"] > ol > li > p + p { margin-top: .4rem; }
 /* Custom list markers, shared by lessons and read-more overlays. */
 .lesson-content ul, .more-info-content ul,
 .lesson-content ol, .more-info-content ol { padding-left: 0; list-style: none; }
@@ -647,7 +686,20 @@
   text-transform: uppercase;
 }
 .lesson-content a { color: var(--accent); text-decoration: underline; }
-.lesson-content a[href^="#more-"] {
+a[data-player-guide-zip]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.12em;
+  background: currentColor;
+  --download-icon: url("../icons/download.svg");
+  -webkit-mask: var(--download-icon) center / contain no-repeat;
+  mask: var(--download-icon) center / contain no-repeat;
+}
+.more-info-content a[data-player-guide-zip]::before { margin-inline-end: .35em; }
+.lesson-content a[href^="#more-"],
+.lesson-content a[data-player-guide-zip] {
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -664,6 +716,17 @@
   text-decoration: none;
   box-shadow: 0 2px 6px #20221b0d;
   transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
+}
+.lesson-content :is(a[data-player-guide-zip], a[href="#more-challenge-city-guide-setup"]) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+}
+.lesson-content a[data-player-guide-zip]::before {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
 }
 .lesson-content a[href^="#more-"]::before {
   content: "i" / "";
@@ -686,8 +749,7 @@
   padding-right: .25rem;
   transition: transform .15s;
 }
-.lesson-content a[href^="#more-"]:hover,
-.lesson-content a[href^="#more-"]:focus-visible {
+.lesson-content :is(a[href^="#more-"], a[data-player-guide-zip][href]):is(:hover, :focus-visible) {
   border-color: var(--cyan);
   background: var(--action);
   color: var(--ink);
@@ -696,12 +758,12 @@
 }
 .lesson-content a[href^="#more-"]:hover::after,
 .lesson-content a[href^="#more-"]:focus-visible::after { transform: translateX(3px); }
-.lesson-content a[href^="#more-"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lesson-content :is(a[href^="#more-"], a[data-player-guide-zip][href]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .workshop-layout, .workshop-sidebar, .workshop-nav-panel,
   .workshop-nav-collapsed .workshop-nav-panel { transition: none; }
-  .lesson-content a[href^="#more-"], .lesson-content a[href^="#more-"]::after { transition: none; }
-  .lesson-content a[href^="#more-"]:hover, .lesson-content a[href^="#more-"]:focus-visible { transform: none; }
+  .lesson-content :is(a[href^="#more-"], a[data-player-guide-zip]), .lesson-content a[href^="#more-"]::after { transition: none; }
+  .lesson-content :is(a[href^="#more-"], a[data-player-guide-zip][href]):is(:hover, :focus-visible) { transform: none; }
   .lesson-content a[href^="#more-"]:hover::after, .lesson-content a[href^="#more-"]:focus-visible::after { transform: none; }
 }
 .more-info-dialog { width: min(820px, calc(100vw - 2rem)); }

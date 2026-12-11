@@ -7,6 +7,8 @@ param modelSku string
 param modelCapacity int
 param mcpImage string
 param dashboardImage string
+@secure()
+param proctorPassword string = ''
 param adminImage string
 param agent42Image string
 
@@ -228,10 +230,13 @@ module dashboard './container-app.bicep' = {
         name: 'MOVE_BLOB_CONTAINER'
         value: routesContainerName
       }
-    ])
+    ], empty(proctorPassword) ? [] : [{
+      name: 'PROCTOR_PASSWORD'
+      secretRef: 'proctor-password'
+    }])
     secrets: union(tableSecrets, {
       'maps-key': maps.listKeys().primaryKey
-    })
+    }, empty(proctorPassword) ? {} : { 'proctor-password': proctorPassword })
   }
 }
 

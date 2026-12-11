@@ -14,6 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/services/game-server/ .
 COPY player/ ./player/
+COPY src/agents/player/steps/ ./player-reference/steps/
+COPY src/agents/player/requirements.txt ./player-reference/requirements.txt
+COPY data/ ./data/
 
 EXPOSE 8090
 

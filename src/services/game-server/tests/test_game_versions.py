@@ -390,7 +390,7 @@ class GameVersionTests(unittest.TestCase):
         games = {game["slug"]: game for game in storage.list_games()}
         self.assertEqual(
             set(games),
-            {"test-city", "san-francisco", "philadelphia"},
+            {"test-city", *(seed.slug for seed in storage.SEED_GAMES)},
         )
         self.assertEqual(games["san-francisco"]["event_name"], "Microsoft Ignite")
         self.assertEqual(games["san-francisco"]["display_name"], "Lost in San Francisco")
@@ -426,7 +426,7 @@ class GameVersionTests(unittest.TestCase):
         self.assertEqual(storage.load_published("fresh")[0], 1)
         self.assertEqual(storage.load_published("philadelphia")[0], 1)
         self.assertEqual(len(storage.list_versions("fresh")), 1)
-        self.assertEqual(len(result["games"]), 2)
+        self.assertEqual(len(result["games"]), len(storage.SEED_GAMES))
         self.assertEqual(auth.get_entity("admin", "admin")["hash"], "test-hash")
 
     def test_legacy_migration_preserves_unversioned_players(self) -> None:
@@ -455,6 +455,37 @@ class GameVersionTests(unittest.TestCase):
             storage.publish_draft("test-city", saved["revision"])
         self.assertEqual(storage.load_published("test-city")[0], 1)
         self.assertEqual(len(storage.list_versions("test-city")), 1)
+
+    def test_update_current_version_reaches_existing_players(self) -> None:
+        api_key, _ = player_identity.register_player("test-city", "Early player")
+        draft = storage.load_draft("test-city")
+        saved = storage.save_draft("test-city", story(answer="FIXED"), draft["revision"])
+        result = storage.update_current_version("test-city", saved["revision"])
+        self.assertEqual(result["published_version"], 1)
+        self.assertFalse(result["dirty"])
+        self.assertEqual([v["version"] for v in storage.list_versions("test-city")], [1])
+        player = storage.get_player("test-city", api_key)
+        quest = storage.get_quest("test-city", player["quest_id"], player["game_version"])
+        self.assertEqual(quest["missions"][0]["valid_answers"], ["FIXED"])
+
+        reshaped = story()
+        reshaped["quests"][0]["missions"].append(dict(reshaped["quests"][0]["missions"][0], id="question-two"))
+        saved = storage.save_draft("test-city", reshaped, result["revision"])
+        with self.assertRaisesRegex(ValueError, "publish a new version"):
+            storage.update_current_version("test-city", saved["revision"])
+
+    def test_older_version_can_be_made_current_again(self) -> None:
+        self.publish_new(story(answer="NEW"))
+        draft = storage.load_draft("test-city")
+        restored = storage.set_current_version("test-city", 1, draft["revision"])
+        self.assertEqual(restored["published_version"], 1)
+        self.assertFalse(restored["dirty"])
+        self.assertEqual(storage.load_published("test-city")[1], story())
+        self.publish_new(story(answer="NEWEST"))
+        self.assertEqual(storage.load_published("test-city")[0], 3)
+        self.assertEqual([v["version"] for v in storage.list_versions("test-city")], [3, 2, 1])
+        with self.assertRaises(KeyError):
+            storage.set_current_version("test-city", 9, storage.load_draft("test-city")["revision"])
 
     def test_version_deletion_protects_current_and_assigned_versions(self) -> None:
         player_id, _ = player_identity.register_player("test-city", "Alice")

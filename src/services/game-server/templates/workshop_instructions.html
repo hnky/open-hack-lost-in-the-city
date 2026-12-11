@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{{ game.display_name }} | Player</title>
   <link rel="stylesheet" href="/static/css/admin.css" />
-  <link rel="stylesheet" href="/static/css/player.css?v=quest-story-v13" />
+  <link rel="stylesheet" href="/static/css/player.css?v=download-icon-v15" />
   {% if availability.state == 'open' %}<script src="/static/js/player_boot.js?v=1" data-game-slug="{{ game.slug }}"></script>{% endif %}
 </head>
-<body data-game-slug="{{ game.slug }}" data-game-mcp-url="{{ variables.game_mcp_url }}" data-player-window="{{ availability.state }}">
+<body data-game-slug="{{ game.slug }}" data-game-mcp-url="{{ variables.game_mcp_url }}" data-player-window="{{ availability.state }}" data-player-mode="{{ player_mode }}">
 <a class="skip-link" href="{{ '#player' if availability.state == 'open' else '#player-window-title' }}">Skip to player content</a>
 <header class="workshop-header">
   {% if game.event_name %}<span class="player-event-name">{{ game.event_name }}</span>{% endif %}
@@ -114,6 +114,7 @@
   </div>
 </dialog>
 <div id="player-content" class="workshop-layout workshop-nav-collapsed" hidden>
+  <script src="/static/js/player_nav_boot.js?v=1" data-game-slug="{{ game.slug }}"></script>
   <aside class="workshop-sidebar">
     {% set nav_items = 'challenges' if player_mode == 'challenge' else 'chapters' %}
     {% set page_type = 'challenge' if player_mode == 'challenge' else 'lesson' %}
@@ -156,7 +157,7 @@
       <strong>{{ current_mission.name }}</strong>
     </header>
     {% endif %}
-    <article class="lesson-content">{{ content | safe }}</article>
+    <article class="lesson-content" data-player-mode="{{ player_mode }}" data-lesson="{{ selected }}">{{ content | safe }}</article>
     <nav class="lesson-pagination" aria-label="{{ page_type | capitalize }} navigation">
       {% if previous %}<a class="button button-quiet" href="/{{ game.slug }}/player/{{ previous.slug }}">&larr; Previous {{ page_type }}</a>{% endif %}
       {% if next %}<a class="button button-primary" href="/{{ game.slug }}/player/{{ next.slug }}">Next {{ page_type }} &rarr;</a>{% endif %}
@@ -184,7 +185,7 @@
   </dialog>
   {% endfor %}
 </div>
-<script src="/static/js/player.js?v=quest-questions-v14"></script>
+<script src="/static/js/player.js?v=player-mode-v2"></script>
 {% endif %}
 {% if availability.state == 'scheduled' and availability.seconds_until_start < 86400 %}
 <script src="/static/js/player_window.js"></script>

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from typing import Any
 
 
@@ -92,7 +93,9 @@ def validate_document(document: Any, *, publish: bool = False) -> dict[str, list
                 errors.append(f"{label} uses_city_guide must be true or false.")
             if "image_url" in mission:
                 image_url = mission["image_url"]
-                if not isinstance(image_url, str) or not image_url.startswith("https://"):
+                if not re.fullmatch(r"/player-assets/[a-z0-9-]+-door-note\.png", str(image_url)) and (
+                    not isinstance(image_url, str) or not image_url.startswith("https://")
+                ):
                     errors.append(f"{label} image URL must start with https://.")
             for field in ("arrival_prompt", "complete_prompt", "mission"):
                 text(mission.get(field, ""), f"{label} {field}", publish and field == "mission" and kind == "question")

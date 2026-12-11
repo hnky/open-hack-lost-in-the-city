@@ -34,7 +34,7 @@ separate agent wrapped as a tool.
    **AZURE_OPENAI_DEPLOYMENT_NAME** value, **gpt-5.6-luna**. It opens the client
    and MCP connection with **async with**, checks that
    **knowledge_base_retrieve** is available, and creates a temporary test
-   agent with that tool. The test agent asks where Dolores Park is and prints
+   agent with that tool. The test agent asks where {{ game_guide_place }} is and prints
    the answer. Both connections close when the test finishes or fails.
 4. **asyncio.run(main())**: runs this question test when you run the file
    directly. Importing the file doesn't create an agent or open a connection.
@@ -51,7 +51,7 @@ when to search, so it doesn't search on every turn.
 
 ## Test a question
 
-Run **agent_city_guide.py** and check that the answer places Dolores Park in
-**The Mission** or **Mission District**, matching the portal test in part 1.
+Run **agent_city_guide.py** and check that the answer places {{ game_guide_place }} in
+**{{ game_guide_answer }}**, matching the portal test in part 1.
 Change the question in **main()** to test another city guide question.
 In the next lesson, add the same MCP tool directly to your game agent.

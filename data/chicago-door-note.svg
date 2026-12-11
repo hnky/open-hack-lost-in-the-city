@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <rect width="1000" height="600" rx="18" fill="#f3e8cc"/>
+  <rect x="25" y="25" width="950" height="550" rx="10" fill="none" stroke="#956b40" stroke-width="2"/>
+  <g fill="#724822" font-family="Georgia, serif">
+    <text x="74" y="99" font-size="24" letter-spacing="3">OPEN HACK  /  CHICAGO</text>
+    <text x="74" y="142" font-size="20">Chicago, Illinois</text>
+  </g>
+  <path d="M75 174H925" stroke="#b09a72" stroke-width="2"/>
+  <g fill="#273c53" font-family="Georgia, serif" font-style="italic" font-size="38">
+    <text x="74" y="257">Witamy w Chicago!</text>
+    <text x="74" y="331">Wiatr wieje znad jeziora. Aby wejść,</text>
+    <text x="74" y="397">podaj hasło: Pierogi.</text>
+    <text x="538" y="503" font-size="30">— Zespół powitalny</text>
+  </g>
+</svg>

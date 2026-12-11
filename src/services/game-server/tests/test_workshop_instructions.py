@@ -333,7 +333,11 @@ class InstructionsTests(unittest.TestCase):
                 self.assertEqual(chapter_response.status_code, 200, chapter_response.text)
                 self.assertNotIn("Challenge mode", chapter_response.text)
                 self.assertIn("Objectives", chapter_response.text)
-                self.assertIn("Completion check", chapter_response.text)
+                if chapter.stem == "04_retrace_your_quest":
+                    self.assertIn("<h2>Thanks for playing!</h2>", chapter_response.text)
+                    self.assertNotIn("<h2>Completion check</h2>", chapter_response.text)
+                else:
+                    self.assertIn("Completion check", chapter_response.text)
                 self.assertNotIn("{{", chapter_response.text)
             response = client.get("/amsterdam/player")
             self.assertEqual(response.status_code, 200)

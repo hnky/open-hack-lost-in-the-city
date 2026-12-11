@@ -69,7 +69,7 @@ class AdminUITests(unittest.TestCase):
         path = route.request.url.removeprefix(ORIGIN)
         method = route.request.method
         if path.startswith("/static/"):
-            file = ROOT / path.lstrip("/")
+            file = ROOT / path.split("?", 1)[0].lstrip("/")
             content_type = "text/css" if file.suffix == ".css" else "application/javascript"
             route.fulfill(body=file.read_text(), content_type=content_type)
             return
@@ -511,11 +511,11 @@ class AdminUITests(unittest.TestCase):
         self.page.get_by_label("Quest name", exact=True).fill("A new story")
         self.page.get_by_role("button", name="Done", exact=True).click()
         expect(self.page.locator("#draft-status")).to_contain_text("Unsaved edits")
-        expect(self.page.get_by_role("button", name="Publish", exact=True)).to_be_disabled()
+        expect(self.page.get_by_role("button", name="Publish new version", exact=True)).to_be_disabled()
         self.page.get_by_role("button", name="Save draft", exact=True).click()
         expect(self.page.locator("#draft-status")).to_contain_text("Unpublished changes")
         self.assertEqual(self.quests["quests"][0]["name"], "Mission to Moscone")
-        self.page.get_by_role("button", name="Publish", exact=True).click()
+        self.page.get_by_role("button", name="Publish new version", exact=True).click()
         self.page.locator("#confirm-action").click()
         expect(self.page.locator("#draft-title")).to_have_text("Draft / live version 2")
         self.assertEqual(self.quests["quests"][0]["name"], "A new story")

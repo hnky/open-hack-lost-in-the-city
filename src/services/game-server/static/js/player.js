@@ -30,7 +30,23 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[character]));
 
+  const modeCookie = `litc-mode-${slug}`;
+
+  // An operator can switch a single player between Guided and Challenge Mode.
+  // The server picks the lesson set from this cookie, so reload when it changes.
+  function followPlayerMode(mode) {
+    if (!['guided', 'challenge'].includes(mode) || mode === document.body.dataset.playerMode) return false;
+    if (document.body.dataset.playerWindow !== 'open') return false;
+    const attemptKey = `${modeCookie}:switched-to`;
+    if (sessionStorage.getItem(attemptKey) === mode) return false;
+    sessionStorage.setItem(attemptKey, mode);
+    document.cookie = `${modeCookie}=${mode}; path=/; max-age=2592000; samesite=lax`;
+    window.location.assign(`/${encodeURIComponent(slug)}/player`);
+    return true;
+  }
+
   function showRegistration(message = '') {
+    document.cookie = `${modeCookie}=; path=/; max-age=0; samesite=lax`;
     clearTimeout(pollTimer);
     document.documentElement.classList.remove('player-returning');
     document.body.classList.remove('player-active');
@@ -50,6 +66,8 @@
   }
 
   function renderPlayer(player) {
+    if (followPlayerMode(player.player_mode)) return;
+    if (player.player_mode === document.body.dataset.playerMode) sessionStorage.removeItem(`${modeCookie}:switched-to`);
     document.body.classList.add('player-active');
     session.hidden = true;
     registration.hidden = true;
@@ -67,11 +85,26 @@
     document.querySelectorAll('[data-player-quest]').forEach((element) => {
       element.textContent = player.quest_name || 'your quest';
     });
+    document.querySelectorAll('[data-player-guide-zip]').forEach((link) => {
+      link.href = `/${encodeURIComponent(slug)}/guides/${player.game_version}/city-guide.zip`;
+    });
     document.querySelectorAll('[data-player-question]').forEach((element) => {
       element.textContent = player.quest_question || 'the question from your quest';
     });
+    const story = player.story_so_far || [];
+    const events = player.timeline || [];
+    const firstArrival = events.findIndex(event => event.type === 'mission_complete' && event.mission_index === 0);
+    const firstLeg = firstArrival < 0 ? events : events.slice(0, firstArrival);
+    const advice = firstLeg.filter(event => event.type === 'agent42').at(-1);
+    for (const [selector, text] of [
+      ['[data-player-opening]', story.find(section => section.title === 'Opening')?.text || 'Start your quest to reveal its opening.'],
+      ['[data-player-first-mission]', story.find(section => section.title === 'Quest step 1')?.text || 'Start your quest to reveal your first mission.'],
+      ['[data-player-route-advice]', advice?.detail || 'No Agent42 advice recorded for the first checkpoint yet.'],
+    ]) {
+      document.querySelectorAll(selector).forEach(element => { element.textContent = text; });
+    }
     document.getElementById('player-api-key').textContent = apiKey;
-    const nextStoryMarkup = (player.story_so_far || []).map((section) => `
+    const nextStoryMarkup = story.map((section) => `
       <section class="player-story-section">
         <h4>${escapeHtml(section.title)}</h4>
         <p>${escapeHtml(section.text)}</p>
@@ -81,7 +114,6 @@
       questStorySections.innerHTML = nextStoryMarkup;
       storyMarkup = nextStoryMarkup;
     }
-    const events = player.timeline || [];
     const completedMissions = new Set(events
       .filter((event) => event.type === 'mission_complete')
       .map((event) => event.mission_index));

@@ -15,6 +15,7 @@ function updateVersionDelete() {
   const button = document.getElementById('delete-version');
   const status = document.getElementById('version-delete-status');
   const selected = versionState?.versions.find((item) => String(item.version) === select.value);
+  document.getElementById('make-current').disabled = !selected || selected.version === versionState.published_version;
   if (!selected) {
     button.disabled = true;
     status.textContent = versionState?.versions.length ? 'Select a published version.' : 'No published versions yet.';
@@ -52,6 +53,7 @@ function updateStatus() {
     : draft.dirty ? 'Draft saved. Unpublished changes.' : 'Draft matches the published story.';
   document.getElementById('save-draft').disabled = busy || !unsaved();
   document.getElementById('publish-draft').disabled = busy || unsaved() || !draft.dirty;
+  document.getElementById('update-current').disabled = busy || unsaved() || !draft.dirty || !draft.published_version;
   for (const id of ['reload-draft', 'import-json', 'export-json', 'add-quest', 'apply-json', 'import-seed']) {
     document.getElementById(id).disabled = busy;
   }
@@ -371,10 +373,29 @@ document.getElementById('publish-draft').addEventListener('click', () => action(
   const check = await Admin.api(`${apiRoot}/validate`, { method: 'POST', body: JSON.stringify({ document: draft.document, publish: true }) });
   feedback(check.errors, check.warnings);
   if (check.errors.length) throw new Error('Correct the validation errors before publishing.');
-  if (!await Admin.confirmAction('Publish this story?', `New players will receive version ${draft.published_version + 1}. Existing players keep their assigned version.${check.warnings.length ? ` ${check.warnings.length} map endpoints have no coordinates.` : ''}`, 'Publish version')) return;
+  if (!await Admin.confirmAction('Publish this story?', `New players will receive a new version. Existing players keep their assigned version.${check.warnings.length ? ` ${check.warnings.length} map endpoints have no coordinates.` : ''}`, 'Publish version')) return;
   acceptDraft(await Admin.api(`${apiRoot}/publish`, { method: 'POST', body: JSON.stringify({ revision: draft.revision }) }));
   await refreshVersions();
   Admin.notify(`Version ${draft.published_version} published for new players.`);
+}));
+document.getElementById('update-current').addEventListener('click', () => action(async () => {
+  if (unsaved()) throw new Error('Save your draft first.');
+  const check = await Admin.api(`${apiRoot}/validate`, { method: 'POST', body: JSON.stringify({ document: draft.document, publish: true }) });
+  feedback(check.errors, check.warnings);
+  if (check.errors.length) throw new Error('Correct the validation errors before updating.');
+  const version = draft.published_version;
+  if (!await Admin.confirmAction(`Update version ${version}?`, `Players already on version ${version} see these changes right away, and new players get them too. No new version is created.`, 'Update version')) return;
+  acceptDraft(await Admin.api(`${apiRoot}/update-current`, { method: 'POST', body: JSON.stringify({ revision: draft.revision }) }));
+  await refreshVersions();
+  Admin.notify(`Version ${version} updated.`);
+}));
+document.getElementById('make-current').addEventListener('click', (event) => action(async () => {
+  const version = Number(document.getElementById('version-management').value);
+  const lost = unsaved() || draft.dirty ? ' Your draft is replaced with this version, so unpublished edits are lost.' : '';
+  if (!await Admin.confirmAction(`Make version ${version} current?`, `New players will receive version ${version}. Existing players keep their assigned version.${lost}`, 'Make current')) return;
+  acceptDraft(await Admin.api(`${apiRoot}/versions/${version}/make-current`, { method: 'POST', body: JSON.stringify({ revision: draft.revision }) }));
+  await refreshVersions();
+  Admin.notify(`Version ${version} is now current.`);
 }));
 document.getElementById('reload-draft').addEventListener('click', () => action(async () => {
   if (unsaved() && !await Admin.confirmAction('Discard unsaved edits?', 'Export your JSON first if you want to keep these changes.', 'Discard and reload')) return;

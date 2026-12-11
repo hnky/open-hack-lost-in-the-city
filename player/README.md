@@ -55,7 +55,7 @@ Challenge Mode follows the game itself:
 2. [Find a Route with Agent42](challenge/01_mission_2_use_agent42_to_travel.md)
 3. [Follow the City Guide Clue](challenge/02_mission_3_solve_the_quest_with_foundry_iq.md)
 4. [Reach the Door and Read the Note](challenge/03_arrived_complete_the_game.md)
-5. [Tell the Story of Your Quest](challenge/04_retrace_your_quest.md)
+5. [Recap Your Player Agent](challenge/04_retrace_your_quest.md)
 
 The canonical runnable sample is in
 [src/agents/player/](../src/agents/player/). Steps 2, 3, and 5 build it incrementally;
@@ -76,13 +76,22 @@ Use these placeholders in lesson text or fenced code blocks:
 | `{{ player_api_key }}` | Signed-in player's private API key, filled in by the browser. Shows `<copy-from-this-player-page>` until the player starts a game. |
 | `{{ player_quest }}` | Name of the quest assigned to the signed-in player, filled in by the browser. Shows **your quest** until the player starts a game. |
 | `{{ player_quest_question }}` | City guide question from the signed-in player's quest, filled in by the browser once the player reaches it in the game. Shows **the question from your quest** until then. |
+| `{{ player_opening }}` / `{{ player_first_mission }}` | Opening and first step from the player's revealed story. |
+| `{{ player_route_advice }}` | Most recent public Agent42 advice recorded before the first checkpoint was completed. |
+| `{{ player_guide_zip }}` | Download link for the city guide Markdown files from the signed-in player's assigned game version. |
 | `{{ game_city }}` | Published top-level `city` from the game's quest document |
+| `{{ game_kb_name }}` | Knowledge base name for Guided Mode, the city in lowercase plus `-cityguide`, such as **philadelphia-cityguide** |
+| `{{ game_sample_trip }}` | Example trip for the Agent42 test, such as **30th Street Station to Independence Hall** |
+| `{{ game_guide_place }}` / `{{ game_guide_answer }}` | City guide test question place and expected neighborhood, such as **Rittenhouse Square** / **Center City**. Known cities are set in `CITY_EXAMPLES` in `workshop_instructions.py`; others get a generic fallback. |
 | `{{ game_story }}` | Published top-level `story` from the game's quest document |
 | `{{ game_mcp_url }}` | Configured MCP service base URL plus the game's MCP route |
 | `{{ agent42_url }}` | Configured shared Agent42 base URL |
 | `{{ game_start_date }}` / `{{ game_start_time }}` | Local start date / time |
 | `{{ game_end_date }}` / `{{ game_end_time }}` | Local end date / time |
 | `{{ game_timezone }}` | IANA timezone, such as Europe/Amsterdam |
+
+Use the player's actual quest data in challenge text and completion checks.
+If a result hasn't been recorded, say so rather than substituting a sample.
 
 Values are substituted as escaped text, not executable templates or Markdown.
 Only the listed names are supported; unknown variables fail explicitly. Do not

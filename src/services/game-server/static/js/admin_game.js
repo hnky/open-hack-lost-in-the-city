@@ -19,6 +19,7 @@ function showPlayer(id) {
   document.getElementById('player-detail').innerHTML = `<dl class="player-facts">
     <dt>Player ID</dt><dd>${escapeHtml(player.player_id)}</dd>
     <dt>Story</dt><dd>Version ${escapeHtml(player.game_version)} / ${escapeHtml(player.quest_name)}</dd>
+    <dt>Mode</dt><dd>${player.player_mode === 'challenge' ? 'Challenge' : 'Guided'}${player.player_mode_override ? '' : ' (game default)'}</dd>
     <dt>Status</dt><dd>${escapeHtml(player.status)}</dd>
     <dt>Mission</dt><dd>${escapeHtml(player.current_mission_id || 'Finished')} (${Math.min(player.current_mission_index + 1, player.mission_count)} / ${player.mission_count})</dd>
     <dt>Attempts</dt><dd>${escapeHtml(player.answer_attempts)}</dd>
@@ -43,14 +44,18 @@ function renderActivity(fit = false) {
   const rows = players.map((player) => `<tr>
     <td><button class="player-link" data-player="${escapeHtml(player.player_id)}">${escapeHtml(player.name)}</button><small class="table-subtitle">${escapeHtml(player.player_id)}</small></td>
     <td>${escapeHtml(player.quest_name)}<small class="table-subtitle">Version ${escapeHtml(player.game_version)}</small></td>
+    <td><select class="player-mode-select" data-mode-player="${escapeHtml(player.player_id)}" aria-label="Player mode for ${escapeHtml(player.name)}">
+      <option value="challenge"${player.player_mode === 'challenge' ? ' selected' : ''}>Challenge</option>
+      <option value="guided"${player.player_mode === 'guided' ? ' selected' : ''}>Guided</option>
+    </select><small class="table-subtitle">${player.player_mode_override ? 'Set for this player' : 'Game default'}</small></td>
     <td><span class="player-status">${escapeHtml(player.status)}</span></td>
     <td><progress max="${Math.max(1, player.mission_count)}" value="${player.status === 'complete' ? player.mission_count : player.current_mission_index}"></progress>
       <small class="table-subtitle">${player.status === 'complete' ? player.mission_count : Math.min(player.current_mission_index + 1, player.mission_count)} / ${player.mission_count} missions</small></td>
     <td>${escapeHtml(player.answer_attempts)}</td>${competitive ? `<td class="score">${escapeHtml(player.score ?? '-')}</td>` : ''}
     <td><button class="button button-quiet" data-reset="${escapeHtml(player.player_id)}" aria-label="Reset player ${escapeHtml(player.name)}">Reset</button></td>
   </tr>`).join('');
-  document.getElementById('players').innerHTML = `<table><thead><tr><th>Player</th><th>Quest / version</th><th>Status</th><th>Progress</th><th>Attempts</th>${competitive ? '<th>Score</th>' : ''}<th>Actions</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="${competitive ? 7 : 6}" class="table-empty">No players in this view. Share the MCP endpoint after publishing a story.</td></tr>`}</tbody></table>`;
+  document.getElementById('players').innerHTML = `<table><thead><tr><th>Player</th><th>Quest / version</th><th>Mode</th><th>Status</th><th>Progress</th><th>Attempts</th>${competitive ? '<th>Score</th>' : ''}<th>Actions</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="${competitive ? 8 : 7}" class="table-empty">No players in this view. Share the MCP endpoint after publishing a story.</td></tr>`}</tbody></table>`;
   document.getElementById('leaderboard-panel').hidden = !competitive;
   const top = players.filter((p) => p.status === 'complete' && p.score != null)
     .sort((a, b) => b.score - a.score || (a.time_taken_minutes || 0) - (b.time_taken_minutes || 0)).slice(0, 10);
@@ -66,6 +71,8 @@ function renderActivity(fit = false) {
 
 async function refreshActivity() {
   if (refreshing) return;
+  // Don't redraw the table while the operator has a mode menu open.
+  if (document.activeElement?.matches?.('[data-mode-player]')) return;
   refreshing = true;
   const status = document.getElementById('players-status');
   try {
@@ -90,6 +97,22 @@ document.getElementById('players').addEventListener('click', async (event) => {
     await Admin.api(`${gameApi}/players/${encodeURIComponent(button.dataset.reset)}`, { method: 'DELETE' });
     Admin.notify('Player reset.'); await refreshActivity();
   });
+});
+document.getElementById('players').addEventListener('change', async (event) => {
+  const select = event.target.closest('[data-mode-player]');
+  if (!select) return;
+  select.disabled = true;
+  try {
+    await Admin.api(`${gameApi}/players/${encodeURIComponent(select.dataset.modePlayer)}/mode`, {
+      method: 'PUT', body: JSON.stringify({ mode: select.value }),
+    });
+    Admin.notify(`Switched to ${select.value === 'challenge' ? 'Challenge' : 'Guided'} mode. Their player page reloads within a few seconds.`);
+    select.blur();
+    await refreshActivity();
+  } catch (error) {
+    Admin.notify(error.message, true);
+    select.disabled = false;
+  }
 });
 document.getElementById('reset-all').addEventListener('click', async (event) => {
   const button = event.currentTarget;

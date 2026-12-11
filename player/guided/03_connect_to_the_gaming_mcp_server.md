@@ -186,18 +186,11 @@ You:
 Yes
 
 Agent:
-+--------------------------------+
-| Welcome to:                    |
-| Lost in San Francisco          |
-+--------------------------------+
+Welcome to: {{ game_name }}
 
-You step out of a taqueria on Valencia Street and find a Microsoft Ignite 2026 badge in your jacket pocket. Your phone lights up: 9:15am. The opening session starts at 10:00 at Moscone Center. You have forty-five minutes, a half-charged battery, and one message from the event team: follow the city guide, collect the clue, and get to SoMa.
+<The opening scene of your quest: where you are, what you find, and where you need to go next.>
 
-A delivery bike rattles past while a street musician plays near the curb. Behind you, a mural of impossible colors seems to point downtown.
-
-The Mission is already fully awake: cafe lines, bus brakes, and shop gates rolling open. A message on your badge sends you to Hayes Valley, where an Ignite volunteer is holding the clue you need before you can head downtown.
-
-You need to get from 515 Valencia St, San Francisco, CA 94110 to 544 Hayes St, San Francisco, CA 94102. What transport will you take: car, walking, or bike? There are agents that can help lost travellers. Just ask for HELP.
+You need to get from <a starting address> to <a destination address>. What transport will you take: car, walking, or bike? There are agents that can help lost travellers. Just ask for HELP.
 ```
 
 The program ends after these two messages. In the next mission, you add Agent42

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost in the City | Start</title><link rel="stylesheet" href="/static/css/admin.css"><link rel="stylesheet" href="/static/css/start.css"></head>
+<body>
+<header class="start-header"><div class="wrap">
+  <span class="eyebrow">LOST IN THE CITY</span>
+  <h1>Choose your adventure</h1>
+  <p class="lead">Build an AI agent that finds its way through a real city. Pick your event to get started.</p>
+</div></header>
+<main class="wrap">
+{% for e in events %}
+<section class="event panel" aria-labelledby="event-{{ e.game.slug }}">
+  <div class="event-head">
+    <div>
+      {% if e.game.event_name %}<span class="eyebrow">{{ e.game.event_name }}</span>{% endif %}
+      <h2 id="event-{{ e.game.slug }}">{{ e.game.display_name }}</h2>
+    </div>
+    <span class="mode">{{ 'Challenge Mode' if e.mode == 'challenge' else 'Guided Mode' }}</span>
+  </div>
+  <p class="status{{ ' open' if e.open }}">{{ e.message }}</p>
+  <a class="button" href="/{{ e.game.slug }}/player">{{ 'Start' if e.open else 'Open the player page' }}</a>
+</section>
+{% else %}
+<p class="intro">No events are set up yet.</p>
+{% endfor %}
+</main>
+</body></html>

@@ -1,0 +1,7 @@
+# Set up your city guide
+
+1. **Download the ZIP.** {{ player_guide_zip }} for {{ game_city }}. Everyone on this event's game version uses the same archive, regardless of quest.
+2. **Create a folder and extract the files.** In Windows File Explorer, right-click **city-guide.zip**, choose **Extract All**, and set the destination to **C:\workshop\city-guide**. Open that folder to see the Markdown files.
+3. **Upload the files.** In the Azure portal, open your lab's storage account and select **Data storage → Containers**. Create a private container named **city-guide** if it doesn't exist. Open it, select **Upload**, and choose the extracted **.md** files, not the ZIP.
+4. **Create the knowledge base.** In Microsoft Foundry, open **Build → Knowledge** and connect the lab's Azure AI Search resource if prompted. Select **Create a knowledge base**, name it, then select **Add sources → Azure Blob Storage**. Choose the storage account and **city-guide** container you just populated. Create the source and save the knowledge base.
+5. **Test it in a Foundry agent.** Once indexing finishes, select **Use in an agent** on the knowledge base page and create a test agent. In its playground, check that your city guide appears under **Knowledge**. Ask **{{ player_quest_question }}**, then ask the agent to quote the passage that supports its answer. Check that the passage answers the question before moving on to your Python agent.

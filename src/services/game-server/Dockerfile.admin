@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/services/game-server/ .
 COPY player/ ./player/
+COPY data/ ./data/
 
 EXPOSE 8080
 

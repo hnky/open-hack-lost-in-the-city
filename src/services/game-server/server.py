@@ -246,6 +246,8 @@ def _mission_payload(
     if mission_type == "move":
         payload["transport_options"] = ["car", "walking", "bike"]
     elif image_url := str(mission.get("image_url") or "").strip():
+        if image_url.startswith("/player-assets/"):
+            image_url = os.environ.get("DASHBOARD_URL", "http://localhost:8090").rstrip("/") + image_url
         payload["resources"] = [{
             "name": "Note image",
             "description": "A picture of the note the player carries. A note-reading tool can read it.",

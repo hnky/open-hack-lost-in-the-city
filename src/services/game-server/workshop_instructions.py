@@ -4,8 +4,10 @@ from __future__ import annotations
 import os
 import re
 from html import escape
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from azure.core.exceptions import ResourceNotFoundError
 from markdown_it import MarkdownIt
@@ -38,6 +40,10 @@ PLAYER_MARKUP = {
     "player_api_key": PLAYER_API_KEY_MARKUP,
     "player_quest": '<span data-player-quest>your quest</span>',
     "player_quest_question": '<span data-player-question>the question from your quest</span>',
+    "player_opening": '<span data-player-opening>Start your quest to reveal its opening.</span>',
+    "player_first_mission": '<span data-player-first-mission>Start your quest to reveal your first mission.</span>',
+    "player_route_advice": '<span data-player-route-advice>No Agent42 advice recorded yet.</span>',
+    "player_guide_zip": '<a data-player-guide-zip>Download the city guide ZIP</a>',
 }
 GUIDED_MISSIONS = (
     {
@@ -140,6 +146,57 @@ def instruction_city(document: dict[str, object], legacy_city: str) -> str:
     return legacy_city
 
 
+# Guided lessons test Agent42 and the city guide with a known trip and question.
+# A city's question must be answerable from that city's guide.
+CITY_EXAMPLES = {
+    "san francisco": {
+        "trip": "the Ferry Building to Golden Gate Park",
+        "place": "Dolores Park",
+        "answer": "The Mission",
+    },
+    "philadelphia": {
+        "trip": "30th Street Station to Independence Hall",
+        "place": "Rittenhouse Square",
+        "answer": "Center City",
+    },
+    "chicago": {
+        "trip": "Union Station to Millennium Park",
+        "place": "the National Museum of Mexican Art",
+        "answer": "Pilsen",
+    },
+    "st. louis": {
+        "trip": "Union Station to the Gateway Arch",
+        "place": "Soulard Farmers Market",
+        "answer": "Soulard",
+    },
+    "tel aviv": {
+        "trip": "the Carmel Market to the Midtown towers",
+        "place": "the Suzanne Dellal Centre",
+        "answer": "Neve Tzedek",
+    },
+    "mexico city": {
+        "trip": "the Zócalo to Chapultepec Park",
+        "place": "La Casa Azul",
+        "answer": "Coyoacán",
+    },
+}
+
+
+def city_variables(city: str) -> dict[str, str]:
+    example = CITY_EXAMPLES.get(city.strip().casefold(), {
+        "trip": f"the main train station to the city hall in {city}",
+        "place": "the main train station",
+        "answer": "a neighborhood named in the city guide",
+    })
+    slug = re.sub(r"[^a-z0-9]+", "-", city.casefold()).strip("-") or "city"
+    return {
+        "game_kb_name": f"{slug}-cityguide",
+        "game_sample_trip": example["trip"],
+        "game_guide_place": example["place"],
+        "game_guide_answer": example["answer"],
+    }
+
+
 def guided_mission_navigation(
     navigation: list[dict[str, str]],
 ) -> list[dict[str, object]]:
@@ -181,15 +238,21 @@ def instructions_page(request: Request) -> HTMLResponse:
         "game_story": instruction_story(document, city),
         "game_slug": game["slug"],
         "game_mcp_url": f"{public_url('GAME_SERVER_URL', 'http://localhost:8000')}/{game['slug']}/mcp",
-        "agent42_url": public_url("AGENT42_URL", "https://agent42.workshop.agentcon.dev") + "/",
+        "agent42_url": public_url("AGENT42_URL", "http://localhost:8042") + "/",
         "game_start_date": start_date or "Not scheduled",
         "game_start_time": start_time or "Not scheduled",
         "game_end_date": end_date or "Not scheduled",
         "game_end_time": end_time or "Not scheduled",
         "game_timezone": schedule["timezone"],
+        **city_variables(city),
     }
     availability = game_availability(game)
     player_mode = game.get("player_mode", "guided")
+    # player.js sets this cookie from the signed-in player's mode, which an operator can override per player.
+    # Lessons are public, so the cookie only picks which set to show.
+    chosen = request.cookies.get(f"litc-mode-{game['slug']}")
+    if chosen in storage.PLAYER_MODES:
+        player_mode = chosen
     content_dir = CHALLENGE_DIR if player_mode == "challenge" else GUIDED_DIR
     lessons = sorted(content_dir.glob("[0-9][0-9]_*.md"))
     if not lessons:
@@ -205,6 +268,10 @@ def instructions_page(request: Request) -> HTMLResponse:
     if availability["state"] == "open":
         lesson = next((path for path in lessons if path.stem == selected), None)
         if lesson is None:
+            other_dir = GUIDED_DIR if content_dir == CHALLENGE_DIR else CHALLENGE_DIR
+            if (other_dir / f"{selected}.md").is_file():
+                # The player's mode was switched; start them at the first page of their new mode.
+                return RedirectResponse(f"/{game['slug']}/player", status_code=303)
             raise HTTPException(404, "Player lesson not found")
         navigation = [
             {"slug": path.stem, "title": path.read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")}
@@ -249,7 +316,7 @@ def legacy_instructions_redirect(request: Request) -> RedirectResponse:
     return RedirectResponse(f"/{slug}/player{suffix}", status_code=308)
 
 
-def city_guide_download(request: Request) -> Response:
+def _guide_document(request: Request) -> dict:
     slug = request.path_params["slug"]
     game = storage.get_game(slug)
     if game is None:
@@ -258,9 +325,34 @@ def city_guide_download(request: Request) -> Response:
         raise HTTPException(403, "Player window is closed.")
     try:
         version = int(request.path_params["version"])
-        document = storage.load_quests(slug, version)
+        return storage.load_quests(slug, version)
     except (KeyError, ResourceNotFoundError, TypeError, ValueError):
         raise HTTPException(404, "City guide not found") from None
+
+
+def city_guide_archive(request: Request) -> Response:
+    document = _guide_document(request)
+    output = BytesIO()
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        # Cities with a full guide ship it as data/<game slug>-city-guide/.
+        guide_dir = PLAYER_DIR.parent / "data" / f"{request.path_params['slug']}-city-guide"
+        for chapter in sorted(guide_dir.glob("[0-9][0-9]_*.md")):
+            archive.write(chapter, chapter.name)
+        for index, quest in enumerate(document.get("quests", []), start=1):
+            content = (quest.get("city_guide") or "").strip()
+            if content:
+                name = re.sub(r"[^a-z0-9]+", "-", str(quest.get("name") or "").lower()).strip("-")
+                archive.writestr(f"{index:02d}-{name or 'city-guide'}.md", content + "\n")
+        if not archive.namelist():
+            raise HTTPException(404, "No city guide files in this game version.")
+    return Response(output.getvalue(), media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="city-guide.zip"',
+        "Cache-Control": "no-store",
+    })
+
+
+def city_guide_download(request: Request) -> Response:
+    document = _guide_document(request)
     quest_id = request.path_params["quest_id"]
     quest = next(
         (item for item in document.get("quests", []) if str(item.get("id")) == quest_id),
@@ -286,6 +378,7 @@ def instruction_routes() -> list[Mount | Route]:
         Mount("/player-assets", app=StaticFiles(directory=PLAYER_DIR / "assets"), name="player-assets"),
         Mount("/instruction-assets", app=StaticFiles(directory=PLAYER_DIR / "assets"), name="legacy-instruction-assets"),
         Route("/{slug}/guides/{version:int}/{quest_id}.md", endpoint=city_guide_download),
+        Route("/{slug}/guides/{version:int}/city-guide.zip", endpoint=city_guide_archive),
         Route("/{slug}/player", endpoint=instructions_page),
         Route("/{slug}/player/", endpoint=instructions_page),
         Route("/{slug}/player/{lesson}", endpoint=instructions_page),

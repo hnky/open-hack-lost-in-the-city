@@ -99,7 +99,7 @@ def build_agent42_tool(agent42: A2AAgent) -> FunctionTool:
 async def main() -> None:
 	load_dotenv(Path(__file__).with_name(".env"), override=True)
 
-	question = "What is the best way to get from the Ferry Building to Golden Gate Park?"
+	question = "What is the best way to get from {{ game_sample_trip }}?"
 	async with build_agent42_agent() as agent42:
 		response = await agent42.run(question)
 		print(response.text)
@@ -126,7 +126,7 @@ Agent42 compares the travel options and recommends one. Its reply looks like
 this; the weather, times, links, and recommendation depend on the live route:
 
 ```output-read
-Weather: <current San Francisco weather>
+Weather: <current {{ game_city }} weather>
 
 Options:
 Car: <distance, travel time, and pickup wait>

@@ -1,6 +1,6 @@
 # Chapter 15: Tech Culture & Innovation
 
-*[← Chapter 14: The Bay & the Waterfront](14_bay_and_waterfront.md)  |  [Chapter 16: LGBTQ+ San Francisco →](16_lgbtq.md)*
+*[← Chapter 14: The Bay & the Waterfront](14_bay_and_waterfront.md)  |  [Chapter 16: Sports in San Francisco →](16_sports.md)*
 
 ---
 
@@ -32,4 +32,4 @@ The Long Now Foundation, founded by Stewart Brand and others in 1996, builds inf
 
 ---
 
-*[← Chapter 14: The Bay & the Waterfront](14_bay_and_waterfront.md)  |  [Chapter 16: LGBTQ+ San Francisco →](16_lgbtq.md)*
+*[← Chapter 14: The Bay & the Waterfront](14_bay_and_waterfront.md)  |  [Chapter 16: Sports in San Francisco →](16_sports.md)*

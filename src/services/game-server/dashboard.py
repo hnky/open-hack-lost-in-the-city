@@ -37,6 +37,8 @@ from starlette.templating import Jinja2Templates
 
 import storage
 from workshop_instructions import instruction_routes
+from start import start_page
+from proctor import proctor_guide, proctor_map, proctor_submit
 from game_schedule import game_availability
 from player_identity import (
     agent42_route_ref,
@@ -230,6 +232,8 @@ class Dashboard:
             public_player = {
                 "player_id": player.get("player_ref") or player_id,
                 "name": player.get("name") or player_id,
+                "player_mode": storage.effective_player_mode(game, player),
+                "player_mode_override": player.get("player_mode") in storage.PLAYER_MODES,
                 "quest_id": player.get("quest_id"),
                 "game_version": version,
                 "location": _player_location(player, quest),
@@ -587,6 +591,11 @@ def build_app() -> Starlette:
     return Starlette(lifespan=lifespan, routes=[
         Mount("/static", app=StaticFiles(directory=str(BASE_DIR / "static")), name="static"),
         Route("/", endpoint=index),
+        Route("/start", endpoint=start_page),
+        Route("/{slug}/proctor", endpoint=proctor_guide),
+        Route("/{slug}/proctor/map.png", endpoint=proctor_map),
+        Route("/{slug}/proctor/login", endpoint=proctor_submit, methods=["POST"]),
+        Route("/{slug}/proctor/logout", endpoint=proctor_submit, methods=["POST"]),
         Route("/{slug}/dashboard", endpoint=dashboard_page),
         Route("/{slug}/dashboard/", endpoint=dashboard_page),
         Route("/{slug}/dashboard/data", endpoint=dashboard_data),

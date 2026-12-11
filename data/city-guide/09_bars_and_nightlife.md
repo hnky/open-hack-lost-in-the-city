@@ -30,7 +30,7 @@ The city's proximity to Napa, Sonoma, and smaller appellations like Livermore an
 
 ### The Club Scene
 
-Electronic music clubs are concentrated in SoMa. **1015 Folsom** is the large-format venue; **Public Works** in the Mission hosts a range of events from indie nights to techno. The LGBTQ+ club scene around the Castro and SoMa is extensive.
+Electronic music clubs are concentrated in SoMa. **1015 Folsom** is the large-format venue; **Public Works** in the Mission hosts a range of events from indie nights to techno.
 
 ### Late Night
 

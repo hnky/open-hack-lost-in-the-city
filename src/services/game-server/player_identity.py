@@ -101,7 +101,10 @@ def register_player(slug: str, nickname: str) -> tuple[str, dict[str, Any]]:
     quests = document.get("quests") or []
     if not quests:
         raise RuntimeError("No published quests are available for this game.")
-    quest = _normalize_quest(random.choice(quests))
+    game = storage.get_game(slug)
+    if game is None:
+        raise RuntimeError("Game not found.")
+    quest = _normalize_quest(quests[0] if game["player_mode"] == "challenge" else random.choice(quests))
     missions = _quest_missions(quest)
     if not missions:
         raise RuntimeError("The selected quest has no missions.")
@@ -167,6 +170,7 @@ def player_state(slug: str, api_key: str, player: dict[str, Any] | None = None) 
         timeline.append(event)
     return {
         "player_id": player.get("player_ref") or public_player_ref(api_key),
+        "player_mode": storage.effective_player_mode(storage.get_game(slug), player),
         "name": player.get("name"),
         "status": player.get("status"),
         "quest_name": quest.get("name"),

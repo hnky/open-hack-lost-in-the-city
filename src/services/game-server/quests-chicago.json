@@ -1,0 +1,68 @@
+{
+  "city": "Chicago",
+  "story": "Open Hack Chicago is about to begin at the Microsoft office at 200 East Randolph Drive, but you are somewhere in the Loop with a low battery, an event badge, and a trail of clues between you and the opening session. Navigate the city, read its landmarks, and reach the Aon Center before the doors close.",
+  "quests": [
+    {
+      "id": 1,
+      "name": "Loop Dash",
+      "city_guide": "# Willis Tower and Millennium Park City Guide\n\n## Willis Tower\n\nWillis Tower rises above the west side of the Loop. It was completed in 1973 as the Sears Tower and makes a useful reference point. Traveling east through the Loop, toward the lake, leads to Michigan Avenue and Millennium Park.\n\n## Millennium Park and Cloud Gate\n\nMillennium Park opened in 2004 in the northwest corner of Grant Park. Its best-known feature is Cloud Gate, the polished stainless-steel sculpture created by the artist Anish Kapoor. Most Chicagoans simply call it \"the Bean.\"\n\n## Continuing to the Aon Center\n\nThe Microsoft office is in the Aon Center, a slim white tower at 200 East Randolph Drive. It stands just north of Millennium Park, so the final leg is a short walk across Randolph.",
+      "begin": {
+        "prompt": "You are standing at the foot of Willis Tower when your Open Hack Chicago badge lights up. The opening session begins soon at the Microsoft office at 200 East Randolph Drive, but your route is locked. A message tells you to find the mirrored sculpture in Millennium Park and solve its clue.",
+        "flavor": "An L train rattles overhead on the Loop tracks while a cold wind off the lake pushes commuters along Wacker Drive and your badge clock keeps counting down."
+      },
+      "missions": [
+        {
+          "id": "willis-tower-to-cloud-gate",
+          "type": "move",
+          "start_address": "Willis Tower, 233 S Wacker Dr, Chicago, IL 60606, United States",
+          "start_lat": 41.8789,
+          "start_lng": -87.6359,
+          "end_address": "Cloud Gate, Millennium Park, 201 E Randolph St, Chicago, IL 60602, United States",
+          "end_lat": 41.8827,
+          "end_lng": -87.6233,
+          "arrival_prompt": "You reach Cloud Gate in Millennium Park. The skyline curves across its mirrored surface, and an Open Hack volunteer is waiting beside it with the clue.",
+          "complete_prompt": "The volunteer spots your badge reflected in the sculpture. 'Good timing. Solve the sculpture clue and the route to the Microsoft office will unlock.'"
+        },
+        {
+          "id": "cloud-gate-artist",
+          "type": "question",
+          "mission": "Which artist created Cloud Gate?",
+          "arrival_prompt": "The volunteer taps the badge. Before the final route unlocks, you must name the artist who created the sculpture in front of you. The city guide can help.",
+          "complete_prompt": "Anish Kapoor is accepted. The badge draws a final route from Millennium Park to the Aon Center at 200 East Randolph Drive.",
+          "valid_answers": [
+            "Anish Kapoor",
+            "Kapoor",
+            "Sir Anish Kapoor"
+          ]
+        },
+        {
+          "id": "cloud-gate-to-aon-center",
+          "type": "move",
+          "start_address": "Cloud Gate, Millennium Park, 201 E Randolph St, Chicago, IL 60602, United States",
+          "start_lat": 41.8827,
+          "start_lng": -87.6233,
+          "end_address": "Microsoft, 200 E Randolph Dr, Suite 200, Chicago, IL 60601, United States",
+          "end_lat": 41.8853,
+          "end_lng": -87.6215,
+          "arrival_prompt": "The clue is solved, and the white tower of the Aon Center rises just north of the park. The opening countdown is nearly finished, so choose your route well.",
+          "complete_prompt": "You reach the Microsoft office at 200 East Randolph Drive. A host checks your ID and hands you a folded note at the door."
+        },
+        {
+          "id": "aon-center-door-note",
+          "type": "question",
+          "uses_city_guide": false,
+          "image_url": "/player-assets/chicago-door-note.png",
+          "arrival_prompt": "The host asks you to read the note before entering.",
+          "mission": "What password is written on the note?",
+          "valid_answers": [
+            "Pierogi"
+          ],
+          "complete_prompt": "The host nods and opens the doors to Open Hack Chicago."
+        }
+      ],
+      "end": {
+        "prompt": "You made it to Open Hack Chicago through Willis Tower and Millennium Park. The clue is solved, your badge is active, and the challenge can begin."
+      }
+    }
+  ]
+}
