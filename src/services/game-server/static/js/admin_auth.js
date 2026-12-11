@@ -1,5 +1,6 @@
 const loginForm = document.getElementById('login-form');
 const passwordForm = document.getElementById('password-form');
+const inviteForm = document.getElementById('accept-invite-form');
 
 async function submitAuth(event, url, payload) {
   event.preventDefault();
@@ -40,3 +41,27 @@ passwordForm?.addEventListener('submit', (event) => {
 });
 document.getElementById('confirm-password')?.addEventListener('input', (event) => event.target.setCustomValidity(''));
 document.getElementById('new-password')?.addEventListener('input', () => document.getElementById('confirm-password').setCustomValidity(''));
+
+if (inviteForm) {
+  const token = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  const status = document.getElementById('auth-status');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    status.textContent = 'Open the full invitation link shared by your administrator.';
+    status.hidden = false;
+  } else {
+    inviteForm.hidden = false;
+    inviteForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const password = document.getElementById('invite-password').value;
+      if (password !== document.getElementById('invite-confirm-password').value) {
+        status.textContent = 'The passwords must match.';
+        status.hidden = false;
+        return;
+      }
+      submitAuth(event, '/api/auth/invite', {
+        token, password, username: document.getElementById('invite-username').value.trim(),
+      });
+    });
+  }
+}

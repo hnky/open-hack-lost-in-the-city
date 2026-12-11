@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 import re
 import secrets
@@ -17,7 +18,7 @@ from azure.core.exceptions import (
     ResourceModifiedError,
     ResourceNotFoundError,
 )
-from azure.data.tables import TableClient, TableEntity, TableServiceClient, UpdateMode
+from azure.data.tables import TableClient, TableEntity, TableServiceClient, TableTransactionError, UpdateMode
 from fastapi import HTTPException
 
 USERS_TABLE = "adminusers"
@@ -25,11 +26,14 @@ SESSIONS_TABLE = "adminsessions"
 ATTEMPTS_TABLE = "adminloginattempts"
 COOKIE_NAME = "admin_session"
 SESSION_SECONDS = 8 * 60 * 60
+INVITE_SECONDS = 24 * 60 * 60
+INVITE_PREFIX = "invite:"
 PASSWORD_ITERATIONS = 600_000
 ATTEMPT_LIMIT = 10
 ATTEMPT_WINDOW_SECONDS = 5 * 60
-Role = Literal["admin", "editor"]
+Role = Literal["admin", "editor", "game_admin"]
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+INVITE_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 logger = logging.getLogger(__name__)
 
 
@@ -55,6 +59,14 @@ class Session:
     must_change_password: bool
     password_version: str
     role: Role
+    game_slugs: tuple[str, ...] = ()
+
+    def can_access_game(self, slug: str) -> bool:
+        return self.role in ("admin", "editor") or slug in self.game_slugs
+
+    @property
+    def can_create_games(self) -> bool:
+        return self.role in ("admin", "editor")
 
 
 class AuthStore:
@@ -157,7 +169,7 @@ class AuthStore:
         })
         return token, Session(
             username, token_hash, csrf, bool(user["must_change_password"]),
-            str(user["password_version"]), self._role(user),
+            str(user["password_version"]), self._role(user), self._game_slugs(user),
         )
 
     def get_session(self, token: str | None) -> Session | None:
@@ -179,7 +191,7 @@ class AuthStore:
         return Session(
             str(entity["username"]), token_hash, str(entity["csrf_token"]),
             bool(user["must_change_password"]), str(user["password_version"]),
-            self._role(user),
+            self._role(user), self._game_slugs(user),
         )
 
     def _delete_session(self, token_hash: str) -> None:
@@ -221,7 +233,28 @@ class AuthStore:
             return "admin"
         if role == "editor":
             return "editor"
+        if role == "game_admin":
+            return "game_admin"
         raise RuntimeError("Invalid stored account role")
+
+    @staticmethod
+    def _game_slugs(user: TableEntity) -> tuple[str, ...]:
+        slugs = json.loads(user.get("game_slugs", "[]"))
+        if not isinstance(slugs, list) or not all(isinstance(slug, str) for slug in slugs):
+            raise RuntimeError("Invalid stored game assignments")
+        return tuple(slugs)
+
+    @staticmethod
+    def normalize_game_assignments(role: Role, game_slugs: list[str]) -> list[str]:
+        if role not in ("admin", "editor", "game_admin"):
+            raise HTTPException(422, "Choose administrator, all-games host, or assigned-games host.")
+        if role != "game_admin" and game_slugs:
+            raise HTTPException(422, "Only Game Hosts with assigned access can have selected-game assignments.")
+        if len(game_slugs) > 50 or any(
+            not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", slug) for slug in game_slugs
+        ):
+            raise HTTPException(422, "Choose up to 50 valid game slugs.")
+        return sorted(set(game_slugs))
 
     @staticmethod
     def _username(username: str) -> str:
@@ -246,6 +279,7 @@ class AuthStore:
         return {
             "username": str(user["RowKey"]),
             "role": self._role(user),
+            "game_slugs": list(self._game_slugs(user)),
             "enabled": bool(user.get("enabled", True)),
             "must_change_password": bool(user["must_change_password"]),
             "revision": str(user["password_version"]),
@@ -255,49 +289,116 @@ class AuthStore:
     def list_users(self, actor: Session) -> list[dict[str, Any]]:
         self._administrator(actor)
         return sorted(
-            [self._public_user(user) for user in self.users.query_entities("PartitionKey eq 'users'")],
+            [self._public_user(user) for user in self.users.query_entities("PartitionKey eq 'users'")
+             if not user["RowKey"].startswith(INVITE_PREFIX)],
             key=lambda user: user["username"],
         )
 
-    def create_user(self, actor: Session, username: str, role: Role, password: str) -> dict[str, Any]:
+    @staticmethod
+    def _new_user(
+        username: str, role: Role, password: str, game_slugs: list[str], *, must_change_password: bool,
+    ) -> TableEntity:
+        return TableEntity({
+            "PartitionKey": "users", "RowKey": username,
+            "role": role, "enabled": True,
+            "game_slugs": json.dumps(game_slugs),
+            "password_hash": hash_password(password),
+            "password_version": secrets.token_hex(16),
+            "must_change_password": must_change_password,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+    def create_host_invite(self, actor: Session, game_slugs: list[str]) -> str:
+        self._administrator(actor)
+        assignments = self.normalize_game_assignments("game_admin", game_slugs)
+        if not assignments:
+            raise HTTPException(422, "Select at least one game for the invitation.")
+        token = secrets.token_urlsafe(32)
+        self.users.create_entity({
+            "PartitionKey": "users",
+            "RowKey": INVITE_PREFIX + hashlib.sha256(token.encode()).hexdigest(),
+            "game_slugs": json.dumps(assignments),
+            "expires_at": int(time.time()) + INVITE_SECONDS,
+            "invited_by": actor.username,
+        })
+        logger.info("Operator %s invited a Game Host (game_slugs=%s)", actor.username, assignments)
+        return token
+
+    def accept_host_invite(self, token: str, username: str, password: str) -> None:
+        unavailable = "This invitation is invalid, expired, or already used. Ask an administrator for a new link."
+        if not INVITE_TOKEN_RE.fullmatch(token):
+            raise HTTPException(410, unavailable)
+        key = INVITE_PREFIX + hashlib.sha256(token.encode()).hexdigest()
+        invite = self._get(self.users, "users", key)
+        if invite is None or int(invite["expires_at"]) <= int(time.time()):
+            raise HTTPException(410, unavailable)
+        username = self._username(username)
+        if not 12 <= len(password) <= 128 or not password.strip():
+            raise HTTPException(422, "Choose a password of 12-128 characters that is not blank.")
+        duplicate = "That username already exists. Choose another username."
+        if self._get(self.users, "users", username) is not None:
+            raise HTTPException(409, duplicate)
+        user = self._new_user(username, "game_admin", password, list(self._game_slugs(invite)),
+                              must_change_password=False)
+        if int(invite["expires_at"]) <= int(time.time()):
+            raise HTTPException(410, unavailable)
+        # The invite and account share a partition so only one transaction can redeem the link.
+        try:
+            self.users.submit_transaction([
+                ("delete", {"PartitionKey": "users", "RowKey": key},
+                 {"etag": invite.metadata["etag"], "match_condition": MatchConditions.IfNotModified}),
+                ("create", user),
+            ])
+        except TableTransactionError as exc:
+            if exc.index == 0 and exc.status_code in (404, 412):
+                raise HTTPException(410, unavailable) from exc
+            if exc.index == 1 and exc.status_code == 409:
+                raise HTTPException(409, duplicate) from exc
+            raise
+        logger.info("Game Host %s accepted an invitation from %s", username, invite["invited_by"])
+
+    def create_user(
+        self, actor: Session, username: str, role: Role, password: str,
+        game_slugs: list[str] | None = None,
+    ) -> dict[str, Any]:
         self._administrator(actor)
         username = self._username(username)
         self._temporary_password(password)
-        if role not in ("admin", "editor"):
-            raise HTTPException(422, "Choose administrator or editor.")
-        user = TableEntity({
-            "PartitionKey": "users", "RowKey": username,
-            "role": role, "enabled": True,
-            "password_hash": hash_password(password),
-            "password_version": secrets.token_hex(16),
-            "must_change_password": True,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
+        assignments = self.normalize_game_assignments(role, game_slugs or [])
+        user = self._new_user(username, role, password, assignments, must_change_password=True)
         try:
             self.users.create_entity(user)
         except ResourceExistsError as exc:
             raise HTTPException(409, "That username already exists. Choose another username.") from exc
-        logger.info("Operator %s created account %s with role %s", actor.username, username, role)
+        logger.info("Operator %s created account %s (role=%s, game_slugs=%s)",
+                    actor.username, username, role, assignments)
         return self._public_user(user)
 
     def update_user(
         self, actor: Session, username: str, role: Role, enabled: bool,
         revision: str, temporary_password: str | None = None,
+        game_slugs: list[str] | None = None,
     ) -> dict[str, Any]:
         self._administrator(actor)
         username = self._username(username)
-        if role not in ("admin", "editor"):
-            raise HTTPException(422, "Choose administrator or editor.")
         user = self._get(self.users, "users", username)
         if user is None:
             raise HTTPException(404, "User not found")
+        assignments = self.normalize_game_assignments(
+            role, game_slugs if game_slugs is not None else (
+                list(self._game_slugs(user)) if role == "game_admin" else []
+            ),
+        )
         if user["password_version"] != revision:
             raise HTTPException(409, "This account changed. Close this dialog and refresh users before trying again.")
         if username == "admin" and (role != "admin" or not enabled):
             raise HTTPException(400, "The built-in admin must remain an enabled administrator.")
         if username == actor.username:
             raise HTTPException(400, "You cannot change your own access here. Use Password to change your password.")
-        changed = self._role(user) != role or bool(user.get("enabled", True)) != enabled
+        changed = (
+            self._role(user) != role or bool(user.get("enabled", True)) != enabled
+            or list(self._game_slugs(user)) != assignments
+        )
         if temporary_password is not None:
             self._temporary_password(temporary_password)
             if verify_password(temporary_password, str(user["password_hash"])):
@@ -308,6 +409,7 @@ class AuthStore:
         if not changed:
             return self._public_user(user)
         user["role"], user["enabled"] = role, enabled
+        user["game_slugs"] = json.dumps(assignments)
         user["password_version"] = secrets.token_hex(16)
         try:
             self.users.update_entity(
@@ -316,8 +418,8 @@ class AuthStore:
             )
         except ResourceModifiedError as exc:
             raise HTTPException(409, "This account changed. Close this dialog and refresh users before trying again.") from exc
-        logger.info("Operator %s updated account %s (role=%s, enabled=%s, password_reset=%s)",
-                    actor.username, username, role, enabled, temporary_password is not None)
+        logger.info("Operator %s updated account %s (role=%s, game_slugs=%s, enabled=%s, password_reset=%s)",
+                    actor.username, username, role, assignments, enabled, temporary_password is not None)
         return self._public_user(user)
 
     @staticmethod
@@ -327,4 +429,5 @@ class AuthStore:
             "csrf_token": session.csrf_token,
             "must_change_password": session.must_change_password,
             "role": session.role,
+            "can_create_games": session.can_create_games,
         }

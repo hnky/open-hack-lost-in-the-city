@@ -27,9 +27,9 @@
   {% if username and not must_change_password %}
   <nav class="primary-nav" aria-label="Admin navigation">
     <a href="/" {% if game or (request and request.url.path == '/') %}aria-current="page"{% endif %}>Games</a>
-    <a href="/games/new" {% if request and request.url.path == '/games/new' %}aria-current="page"{% endif %}>Create game</a>
+    {% if can_create_games %}<a href="/games/new" {% if request and request.url.path == '/games/new' %}aria-current="page"{% endif %}>Create game</a>{% endif %}
     {% if role == 'admin' %}<a href="/users" {% if request and request.url.path == '/users' %}aria-current="page"{% endif %}>Users</a>{% endif %}
-    <span class="role-label">{{ 'Administrator' if role == 'admin' else 'Game editor' }}</span>
+    <span class="role-label">{{ 'Administrator' if role == 'admin' else 'Game Host' if role == 'game_admin' else 'Game Host (all games)' }}</span>
   </nav>
   {% endif %}
   <main id="main" class="{% block main_class %}workspace{% endblock %}">

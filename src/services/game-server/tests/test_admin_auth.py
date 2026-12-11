@@ -18,7 +18,7 @@ from azure.core.exceptions import (
     ResourceExistsError, ResourceModifiedError, ResourceNotFoundError,
     ServiceRequestError,
 )
-from azure.data.tables import TableEntity, TableServiceClient, UpdateMode
+from azure.data.tables import TableEntity, TableServiceClient, TableTransactionError, UpdateMode
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect, sync_playwright
 import uvicorn
@@ -76,16 +76,28 @@ class FakeTable:
     def submit_transaction(self, operations: list) -> list:
         before = copy.deepcopy(self.entities)
         try:
-            for operation in operations:
+            for index, operation in enumerate(operations):
                 kind, entity = operation[:2]
                 if kind == "create":
                     self.create_entity(entity)
                 elif kind == "update":
                     self.update_entity(entity, **operation[2])
+                elif kind == "delete":
+                    partition, key = entity["PartitionKey"], entity["RowKey"]
+                    current = self.get_entity(partition, key)
+                    if operation[2]["match_condition"] != MatchConditions.IfNotModified:
+                        raise AssertionError("Expected conditional deletion")
+                    if current.metadata["etag"] != operation[2]["etag"]:
+                        raise ResourceModifiedError("Stale ETag")
+                    self.delete_entity(partition, key)
                 else:
                     raise AssertionError(f"Unsupported transaction operation: {kind}")
-        except (ResourceExistsError, ResourceModifiedError, ResourceNotFoundError):
+        except (ResourceExistsError, ResourceModifiedError, ResourceNotFoundError) as exc:
             self.entities = before
+            if operations[0][0] == "delete":
+                error = TableTransactionError(message=str(exc), index=index)
+                error.status_code = {ResourceExistsError: 409, ResourceModifiedError: 412, ResourceNotFoundError: 404}[type(exc)]
+                raise error from exc
             raise
         return []
 

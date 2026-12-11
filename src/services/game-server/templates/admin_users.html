@@ -5,31 +5,46 @@
 <a href="/" class="back-link">&larr; All games</a>
 <section class="game-heading">
   <div><span class="eyebrow">PEOPLE BEHIND THE ADVENTURE</span><h1>Users<span class="accent">.</span></h1>
-    <p>Administrators manage accounts. Editors create, edit, publish, and manage all games.</p></div>
+    <p>Administrators manage accounts and all games. Game Hosts manage assigned games only unless they have the all-games role.</p></div>
 </section>
 <section class="panel" aria-labelledby="users-heading">
   <div class="panel-heading"><h2 id="users-heading">Operator accounts</h2><button id="refresh-users" class="button button-quiet">Refresh users</button></div>
   <p id="users-status" role="status">Loading accounts...</p>
   <div id="users" class="table-wrap" aria-busy="true"></div>
-  <p class="users-help">Disabling an account, changing its role, or resetting its password signs out its existing sessions.
+  <p class="users-help">Disabling an account, changing its role or assigned games, or resetting its password signs out its existing sessions.
     The built-in admin stays enabled as an administrator to prevent lockout. Use Password to update your own credentials.</p>
 </section>
+<section class="panel create-panel" aria-labelledby="invite-host-heading">
+  <div><span class="eyebrow">SHARE AN INVITE</span><h2 id="invite-host-heading">Invite a Game Host.</h2>
+    <p>Share the link privately with one person. They choose their own username and password. The link can be used once and expires in 24 hours.</p></div>
+  <form id="invite-host-form" class="stack-form" method="post">
+    <div class="field"><label for="invite-host-games">Games for this invite</label><select id="invite-host-games" multiple size="6" required aria-describedby="invite-host-help"></select><small id="invite-host-help">Select at least one game (up to 50). Hold Ctrl (Windows) or Command (Mac) to select multiple games.</small></div>
+    <p id="invite-host-error" class="form-error" role="alert" hidden></p>
+    <div class="actions"><button type="submit" class="button button-primary" disabled>Generate invite link</button></div>
+    <div id="invite-host-result" class="stack-form" hidden>
+      <div class="field"><label for="invite-host-link">Game Host invite link</label><input id="invite-host-link" type="url" readonly /></div>
+      <div class="actions"><button id="copy-invite-host-link" type="button" class="button button-quiet">Copy invite link</button></div>
+    </div>
+  </form>
+</section>
 <section class="panel create-panel" aria-labelledby="create-user-heading">
-  <div><span class="eyebrow">INVITE AN OPERATOR</span><h2 id="create-user-heading">Create an account.</h2>
+  <div><span class="eyebrow">SET UP AN OPERATOR</span><h2 id="create-user-heading">Create an account.</h2>
     <p>Share the temporary password privately. The user must replace it before accessing games. No invitation email is sent.</p></div>
   <form id="create-user-form" class="form-grid">
     <div class="field"><label for="user-name">Username</label><input id="user-name" name="username" autocomplete="off" required maxlength="64" pattern="[a-z0-9][a-z0-9_-]{0,63}" aria-describedby="username-help" /><small id="username-help">Lowercase letters, numbers, dashes or underscores. Usernames cannot be renamed.</small></div>
-    <div class="field"><label for="user-role">Role</label><select id="user-role"><option value="editor">Editor</option><option value="admin">Administrator</option></select></div>
+    <div class="field"><label for="user-role">Role</label><select id="user-role"><option value="editor">Game Host (all games)</option><option value="admin">Administrator</option><option value="game_admin">Game Host (assigned games)</option></select></div>
+    <div class="field" id="user-games-field" hidden><label for="user-games">Assigned games</label><select id="user-games" multiple size="6" aria-describedby="user-games-help"></select><small id="user-games-help">Select up to 50 games. Hold Ctrl (Windows) or Command (Mac) to select multiple games. No selection means no game access.</small></div>
     <div class="field"><label for="user-password">Temporary password</label><input id="user-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /><small>12-128 characters.</small></div>
     <div class="field"><label for="user-password-confirm">Confirm temporary password</label><input id="user-password-confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /></div>
     <p id="create-user-error" class="form-error form-span" role="alert" hidden></p>
-    <div class="form-footer"><button class="button button-primary" type="submit">Create user</button></div>
+    <div class="form-footer"><button class="button button-primary" type="submit" disabled>Create user</button></div>
   </form>
 </section>
 <dialog id="edit-user-dialog" class="player-dialog" aria-labelledby="edit-user-title">
   <form id="edit-user-form" class="stack-form">
     <div><span class="eyebrow">ACCOUNT ACCESS</span><h2 id="edit-user-title">Manage user</h2></div>
-    <div class="field"><label for="edit-user-role">Account role</label><select id="edit-user-role"><option value="editor">Editor</option><option value="admin">Administrator</option></select></div>
+    <div class="field"><label for="edit-user-role">Account role</label><select id="edit-user-role"><option value="editor">Game Host (all games)</option><option value="admin">Administrator</option><option value="game_admin">Game Host (assigned games)</option></select></div>
+    <div class="field" id="edit-user-games-field" hidden><label for="edit-user-games">Assigned games for this account</label><select id="edit-user-games" multiple size="6" aria-describedby="edit-user-games-help"></select><small id="edit-user-games-help">Select up to 50 games. Hold Ctrl (Windows) or Command (Mac) to select multiple games. No selection means no game access. Remove unavailable games before saving.</small></div>
     <label class="preview-toggle"><input id="edit-user-enabled" type="checkbox" /> Account enabled</label>
     <p id="protected-user-note" hidden>The built-in admin must remain enabled with administrator access.</p>
     <div class="field"><label for="edit-user-password">New temporary password</label><input id="edit-user-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" /><small>Optional. Leave blank to keep the password. A reset requires a password change at next sign-in.</small></div>
