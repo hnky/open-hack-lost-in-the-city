@@ -1,0 +1,24 @@
+{% extends "admin_base.html" %}
+{% block title %}Game Host invitation | Mission control{% endblock %}
+{% block main_class %}auth-layout{% endblock %}
+{% block content %}
+<section class="auth-intro">
+  <span class="eyebrow">MISSION CONTROL</span>
+  <h1>Become a Game Host<span class="accent">.</span></h1>
+  <p>Set up an account to manage the games assigned to you.</p>
+</section>
+<section class="panel auth-panel">
+  <h2>Create your account.</h2>
+  <p>Choose your username and password. You will sign in after creating your account.</p>
+  <noscript><p>JavaScript is required to accept your invitation.</p></noscript>
+  <p id="auth-status" class="form-error" role="alert" hidden></p>
+  <form id="accept-invite-form" class="stack-form" method="post" hidden>
+    <div class="field"><label for="invite-username">Username</label><input id="invite-username" autocomplete="username" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" aria-describedby="invite-username-help" /><small id="invite-username-help">Use letters, numbers, dashes, or underscores. Start with a letter or number.</small></div>
+    <div class="field"><label for="invite-password">Password</label><input id="invite-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /><small>12-128 characters.</small></div>
+    <div class="field"><label for="invite-confirm-password">Confirm password</label><input id="invite-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /></div>
+    <button class="button button-primary button-wide" type="submit">Create my account</button>
+  </form>
+  <p class="auth-note"><a href="/login">Back to sign in</a></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admin_auth.js"></script>{% endblock %}

@@ -23,7 +23,9 @@ async function loadGames() {
           <a class="button button-quiet" href="${escapeHtml(dashUrl)}" target="_blank" rel="noopener">Dashboard &nearr;</a>
         </div>
       </article>`;
-    }).join('') || '<div class="empty-state"><h3>A city full of possibilities.</h3><a class="button button-primary" href="/games/new">Create your first game</a></div>';
+    }).join('') || (document.body.dataset.canCreateGames === 'true'
+      ? '<div class="empty-state"><h3>A city full of possibilities.</h3><a class="button button-primary" href="/games/new">Create your first game</a></div>'
+      : '<div class="empty-state"><h3>No games assigned.</h3><p>Ask an administrator to assign games to your account.</p></div>');
   } catch (error) {
     gamesContainer.innerHTML = `<div class="empty-state">${escapeHtml(error.message)} Use Refresh to retry.</div>`;
     document.getElementById('game-count').textContent = '-';
