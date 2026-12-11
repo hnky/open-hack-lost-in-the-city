@@ -1,12 +1,12 @@
 {% extends "admin_base.html" %}
-{% block body_attrs %}data-dashboard-url="{{ dashboard_url }}"{% endblock %}
+{% block body_attrs %}data-dashboard-url="{{ dashboard_url }}" data-can-create-games="{{ 'true' if can_create_games else 'false' }}"{% endblock %}
 {% block content %}
 <section class="hero">
   <div>
     <span class="eyebrow"><span class="status-dot"></span> YOUR CITY. YOUR STORY.</span>
     <h1>Mission control<span class="accent">.</span></h1>
     <p>Set the scene. Send your agents into the city.<br />Keep every adventure on track.</p>
-    <a href="/games/new" class="button button-primary"><span aria-hidden="true">+</span> Create a game</a>
+    {% if can_create_games %}<a href="/games/new" class="button button-primary"><span aria-hidden="true">+</span> Create a game</a>{% endif %}
   </div>
 </section>
 <div class="section-heading">

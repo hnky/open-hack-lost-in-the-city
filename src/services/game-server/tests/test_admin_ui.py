@@ -56,6 +56,7 @@ class AdminUITests(unittest.TestCase):
         }
         self.requests: list[tuple[str, str, object]] = []
         self.fail_games = False
+        self.can_create_games = True
         self.create_error: tuple[int, str] | None = None
         self.created_slug: str | None = None
         self.schedule_conflict = False
@@ -214,6 +215,7 @@ class AdminUITests(unittest.TestCase):
             return
         context = {
             "csrf_token": "test-csrf",
+            "can_create_games": self.can_create_games,
             "must_change_password": True,
             "game": game,
             "game_server_url": "https://mcp.example.test",
@@ -236,6 +238,13 @@ class AdminUITests(unittest.TestCase):
             "dirty": self.draft != self.quests, "versions": [{"version": self.version}],
             **validate_document(self.draft, publish=True),
         }
+
+    def test_scoped_empty_game_list_has_no_creation_links(self) -> None:
+        self.games = []
+        self.can_create_games = False
+        self.page.goto(ORIGIN + "/")
+        expect(self.page.locator("#games")).to_contain_text("No games assigned.")
+        expect(self.page.locator('a[href="/games/new"]')).to_have_count(0)
 
     def test_home_create_and_compact_mobile_layout(self) -> None:
         self.page.goto(ORIGIN)

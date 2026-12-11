@@ -83,7 +83,7 @@ async def admin_headers(request: Request, call_next: Any) -> Response:
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers.setdefault("Referrer-Policy", "same-origin")
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' https://atlas.microsoft.com; "
         "style-src 'self' 'unsafe-inline' https://atlas.microsoft.com; "
@@ -160,6 +160,22 @@ def require_administrator(session: Session = Depends(require_operator)) -> Sessi
     return session
 
 
+def check_game_access(session: Session, slug: str) -> None:
+    if not session.can_access_game(slug):
+        raise HTTPException(403, "You do not have access to this game")
+
+
+def require_game_operator(slug: str, session: Session = Depends(require_operator)) -> Session:
+    check_game_access(session, slug)
+    return session
+
+
+def require_game_creator(session: Session = Depends(require_operator)) -> Session:
+    if not session.can_create_games:
+        raise HTTPException(403, "Game creation requires unrestricted access")
+    return session
+
+
 class LoginBody(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=128)
@@ -168,6 +184,13 @@ class LoginBody(BaseModel):
 class PasswordBody(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=12, max_length=128)
+
+
+class InviteAcceptBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(max_length=128)
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=12, max_length=128)
 
 
 class ProctorPasswordBody(BaseModel):
@@ -196,6 +219,17 @@ def password_page(request: Request) -> Response:
     if session is None:
         return RedirectResponse("/login", status_code=303)
     return templates.TemplateResponse(request, "admin_password.html", AuthStore.context(session))
+
+
+@app.get("/invite", response_class=HTMLResponse)
+def invite_page(request: Request) -> Response:
+    return templates.TemplateResponse(request, "admin_invite.html", {}, headers={"Referrer-Policy": "no-referrer"})
+
+
+@app.post("/api/auth/invite", dependencies=[Depends(require_same_origin), Depends(limit_auth_body)])
+def accept_invite(payload: InviteAcceptBody, request: Request) -> dict[str, Any]:
+    auth_store(request).accept_host_invite(payload.token, payload.username, payload.password)
+    return {"ok": True, "redirect": "/login"}
 
 
 @app.post("/api/auth/login", dependencies=[Depends(require_same_origin), Depends(limit_auth_body)])
@@ -246,6 +280,7 @@ def create_game_page(request: Request) -> Response:
     session = auth_store(request).get_session(request.cookies.get(COOKIE_NAME))
     if session is None or session.must_change_password:
         return RedirectResponse("/password" if session else "/login", status_code=303)
+    require_game_creator(session)
     return templates.TemplateResponse(request, "admin_create_game.html", {
         "schedule": local_fields({}), "timezones": sorted(available_timezones()), **AuthStore.context(session),
     })
@@ -273,16 +308,19 @@ def edit_game_page(slug: str, request: Request) -> Response:
 
 @app.get("/games/{slug}/settings", response_class=HTMLResponse)
 def game_settings_page(slug: str, request: Request) -> Response:
-    return RedirectResponse(f"/games/{slug}/edit", status_code=303)
+    return render_game_page(slug, request, "settings")
 
 
 def render_game_page(slug: str, request: Request, page: str) -> Response:
     session = auth_store(request).get_session(request.cookies.get(COOKIE_NAME))
     if session is None or session.must_change_password:
         return RedirectResponse("/password" if session else "/login", status_code=303)
+    check_game_access(session, slug)
     game = storage.get_game(slug)
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
+    if page == "settings":
+        return RedirectResponse(f"/games/{slug}/edit", status_code=303)
     return templates.TemplateResponse(
         request,
         {"edit": "admin_editor.html", "dashboard": "admin_game.html"}[page],
@@ -299,6 +337,7 @@ class UserCreateBody(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     role: Role = "editor"
     temporary_password: str = Field(min_length=12, max_length=128)
+    game_slugs: list[str] = Field(default_factory=list, max_length=50)
 
 
 class UserUpdateBody(BaseModel):
@@ -307,6 +346,18 @@ class UserUpdateBody(BaseModel):
     enabled: StrictBool
     revision: str = Field(min_length=1, max_length=128)
     temporary_password: str | None = Field(default=None, min_length=12, max_length=128)
+    game_slugs: list[str] | None = Field(default=None, max_length=50)
+
+
+class HostInviteBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    game_slugs: list[str] = Field(min_length=1, max_length=50)
+
+
+def validate_assignments(role: Role, game_slugs: list[str]) -> None:
+    for slug in AuthStore.normalize_game_assignments(role, game_slugs):
+        if storage.get_game(slug) is None:
+            raise HTTPException(422, f"Game '{slug}' does not exist. Refresh games before assigning access.")
 
 
 @app.get("/api/users")
@@ -318,23 +369,36 @@ def api_users(request: Request, session: Session = Depends(require_administrator
 def api_create_user(
     payload: UserCreateBody, request: Request, session: Session = Depends(require_administrator),
 ) -> dict[str, Any]:
+    validate_assignments(payload.role, payload.game_slugs)
     return {"ok": True, "user": auth_store(request).create_user(
-        session, payload.username, payload.role, payload.temporary_password,
+        session, payload.username, payload.role, payload.temporary_password, payload.game_slugs,
     )}
+
+
+@app.post("/api/users/invites", dependencies=[Depends(limit_auth_body)])
+def api_create_host_invite(
+    payload: HostInviteBody, request: Request, session: Session = Depends(require_administrator),
+) -> dict[str, str]:
+    validate_assignments("game_admin", payload.game_slugs)
+    token = auth_store(request).create_host_invite(session, payload.game_slugs)
+    return {"path": f"/invite#{token}"}
 
 
 @app.patch("/api/users/{username}", dependencies=[Depends(limit_auth_body)])
 def api_update_user(
     username: str, payload: UserUpdateBody, request: Request, session: Session = Depends(require_administrator),
 ) -> dict[str, Any]:
+    if payload.game_slugs is not None:
+        validate_assignments(payload.role, payload.game_slugs)
     return {"ok": True, "user": auth_store(request).update_user(
         session, username, payload.role, payload.enabled, payload.revision, payload.temporary_password,
+        payload.game_slugs,
     )}
 
 
-@app.get("/api/games", dependencies=[Depends(require_operator)])
-def api_list_games() -> dict[str, Any]:
-    return {"games": storage.list_games()}
+@app.get("/api/games")
+def api_list_games(session: Session = Depends(require_operator)) -> dict[str, Any]:
+    return {"games": [game for game in storage.list_games() if session.can_access_game(game["slug"])]}
 
 
 @app.put("/api/games/{slug}/proctor-password",
@@ -352,7 +416,7 @@ class GameCreateBody(GameSchedule):
     city: str | None = Field(default=None, max_length=100)
 
 
-@app.post("/api/games", dependencies=[Depends(require_operator)])
+@app.post("/api/games", dependencies=[Depends(require_game_creator)])
 def api_create_game(payload: GameCreateBody) -> dict[str, Any]:
     slug = payload.slug.strip().lower()
     display_name = payload.display_name.strip()
@@ -383,7 +447,7 @@ class ScheduleBody(GameSchedule):
     event_name: str | None = Field(default=None, min_length=1, max_length=100)
 
 
-@app.put("/api/games/{slug}/schedule", dependencies=[Depends(require_operator)])
+@app.put("/api/games/{slug}/schedule", dependencies=[Depends(require_game_operator)])
 def api_save_schedule(slug: str, payload: ScheduleBody) -> dict[str, Any]:
     existing_game(slug)
     try:
@@ -401,20 +465,20 @@ def api_save_schedule(slug: str, payload: ScheduleBody) -> dict[str, Any]:
     return {"ok": True, "game": game, "availability": game_availability(game)}
 
 
-@app.delete("/api/games/{slug}", dependencies=[Depends(require_operator)])
+@app.delete("/api/games/{slug}", dependencies=[Depends(require_game_operator)])
 def api_delete_game(slug: str) -> dict[str, Any]:
     storage.delete_game(slug)
     return {"ok": True}
 
 
-@app.get("/api/games/{slug}/quests", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/quests", dependencies=[Depends(require_game_operator)])
 def api_get_quests(slug: str) -> dict[str, Any]:
     if not storage.get_game(slug):
         raise HTTPException(status_code=404, detail="Game not found")
     return storage.load_quests(slug)
 
 
-@app.put("/api/games/{slug}/quests", dependencies=[Depends(require_operator)])
+@app.put("/api/games/{slug}/quests", dependencies=[Depends(require_game_operator)])
 def api_put_quests(slug: str, payload: dict[str, Any]) -> dict[str, Any]:
     raise HTTPException(409, "Direct live editing is disabled. Save a revision-checked draft and publish it instead.")
 
@@ -444,13 +508,13 @@ async def content_conflict(request: Request, exc: storage.ContentConflict) -> JS
     return JSONResponse(status_code=409, content={"detail": str(exc)})
 
 
-@app.get("/api/games/{slug}/draft", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/draft", dependencies=[Depends(require_game_operator)])
 def api_draft(slug: str) -> dict[str, Any]:
     existing_game(slug)
     return storage.load_draft(slug)
 
 
-@app.put("/api/games/{slug}/draft", dependencies=[Depends(require_operator)])
+@app.put("/api/games/{slug}/draft", dependencies=[Depends(require_game_operator)])
 def api_save_draft(slug: str, payload: DraftBody) -> dict[str, Any]:
     existing_game(slug)
     errors = validate_document(payload.document)["errors"]
@@ -459,13 +523,13 @@ def api_save_draft(slug: str, payload: DraftBody) -> dict[str, Any]:
     return storage.save_draft(slug, payload.document, payload.revision)
 
 
-@app.post("/api/games/{slug}/validate", dependencies=[Depends(require_operator)])
+@app.post("/api/games/{slug}/validate", dependencies=[Depends(require_game_operator)])
 def api_validate(slug: str, payload: ValidateBody) -> dict[str, Any]:
     existing_game(slug)
     return validate_document(payload.document, publish=payload.publish)
 
 
-@app.post("/api/games/{slug}/publish", dependencies=[Depends(require_operator)])
+@app.post("/api/games/{slug}/publish", dependencies=[Depends(require_game_operator)])
 def api_publish(slug: str, payload: RevisionBody) -> dict[str, Any]:
     existing_game(slug)
     try:
@@ -476,7 +540,7 @@ def api_publish(slug: str, payload: RevisionBody) -> dict[str, Any]:
         raise HTTPException(422, str(exc)) from exc
 
 
-@app.post("/api/games/{slug}/update-current", dependencies=[Depends(require_operator)])
+@app.post("/api/games/{slug}/update-current", dependencies=[Depends(require_game_operator)])
 def api_update_current(slug: str, payload: RevisionBody) -> dict[str, Any]:
     existing_game(slug)
     try:
@@ -487,7 +551,7 @@ def api_update_current(slug: str, payload: RevisionBody) -> dict[str, Any]:
         raise HTTPException(422, str(exc)) from exc
 
 
-@app.post("/api/games/{slug}/versions/{version}/make-current", dependencies=[Depends(require_operator)])
+@app.post("/api/games/{slug}/versions/{version}/make-current", dependencies=[Depends(require_game_operator)])
 def api_make_current(slug: str, version: int, payload: RevisionBody) -> dict[str, Any]:
     existing_game(slug)
     try:
@@ -496,7 +560,7 @@ def api_make_current(slug: str, version: int, payload: RevisionBody) -> dict[str
         raise HTTPException(404, str(exc).strip("'")) from exc
 
 
-@app.get("/api/games/{slug}/activity", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/activity", dependencies=[Depends(require_game_operator)])
 def api_activity(slug: str) -> dict[str, Any]:
     game = existing_game(slug)
     current, _ = storage.load_published(slug)
@@ -509,7 +573,7 @@ def api_activity(slug: str) -> dict[str, Any]:
     return data
 
 
-@app.get("/api/games/{slug}/versions", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/versions", dependencies=[Depends(require_game_operator)])
 def api_versions(slug: str) -> dict[str, Any]:
     existing_game(slug)
     current, _ = storage.load_published(slug)
@@ -526,7 +590,7 @@ def api_versions(slug: str) -> dict[str, Any]:
     }
 
 
-@app.delete("/api/games/{slug}/versions/{version}", dependencies=[Depends(require_operator)])
+@app.delete("/api/games/{slug}/versions/{version}", dependencies=[Depends(require_game_operator)])
 def api_delete_version(slug: str, version: int) -> dict[str, Any]:
     existing_game(slug)
     try:
@@ -538,7 +602,7 @@ def api_delete_version(slug: str, version: int) -> dict[str, Any]:
     return {"ok": True}
 
 
-@app.post("/api/games/{slug}/quests/import-seed", dependencies=[Depends(require_operator)])
+@app.post("/api/games/{slug}/quests/import-seed", dependencies=[Depends(require_game_operator)])
 def api_import_seed_quests(slug: str, payload: RevisionBody) -> dict[str, Any]:
     existing_game(slug)
     return storage.save_draft(slug, storage.load_seed_quests(slug), payload.revision)
@@ -578,7 +642,7 @@ async def api_geocode(query: str = Query(min_length=3, max_length=500)) -> dict[
     return {"candidates": candidates}
 
 
-@app.get("/api/games/{slug}/leaderboard", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/leaderboard", dependencies=[Depends(require_game_operator)])
 def api_leaderboard(slug: str) -> dict[str, Any]:
     game = existing_game(slug)
     return {
@@ -587,12 +651,12 @@ def api_leaderboard(slug: str) -> dict[str, Any]:
     }
 
 
-@app.get("/api/games/{slug}/players", dependencies=[Depends(require_operator)])
+@app.get("/api/games/{slug}/players", dependencies=[Depends(require_game_operator)])
 def api_players(slug: str) -> dict[str, Any]:
     return {"players": storage.list_players(slug)}
 
 
-@app.delete("/api/games/{slug}/players/{player_id}", dependencies=[Depends(require_operator)])
+@app.delete("/api/games/{slug}/players/{player_id}", dependencies=[Depends(require_game_operator)])
 def api_reset_player(slug: str, player_id: str) -> dict[str, Any]:
     storage.delete_player_by_ref(slug, player_id)
     return {"ok": True}
@@ -602,7 +666,7 @@ class PlayerModeBody(BaseModel):
     mode: Literal["guided", "challenge"] | None = None
 
 
-@app.put("/api/games/{slug}/players/{player_id}/mode", dependencies=[Depends(require_operator)])
+@app.put("/api/games/{slug}/players/{player_id}/mode", dependencies=[Depends(require_game_operator)])
 def api_player_mode(slug: str, player_id: str, body: PlayerModeBody) -> dict[str, Any]:
     existing_game(slug)
     if not storage.set_player_mode_by_ref(slug, player_id, body.mode):
@@ -610,7 +674,7 @@ def api_player_mode(slug: str, player_id: str, body: PlayerModeBody) -> dict[str
     return {"ok": True}
 
 
-@app.delete("/api/games/{slug}/players", dependencies=[Depends(require_operator)])
+@app.delete("/api/games/{slug}/players", dependencies=[Depends(require_game_operator)])
 def api_reset_all(slug: str) -> dict[str, Any]:
     storage.delete_all_players(slug)
     return {"ok": True}

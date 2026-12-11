@@ -254,23 +254,40 @@ account first. Do not use the default credentials for a running workshop.
 ### Users and roles
 
 Administrators use **Users** (`/users`) to create accounts, change roles,
-disable or re-enable access, and reset passwords:
+disable or re-enable access, and reset passwords.
 
 | Role | Access |
 | --- | --- |
 | Administrator | Manage all games and operator accounts |
-| Editor | Create, edit, publish, reset and delete all games; no user management |
+| Game Host (all games) | Create, edit, publish, reset and delete all games; no user management |
+| Game Host (assigned games) | Edit, publish, reset and delete assigned games only; no game creation or user management |
+
+To invite a host, open **Users > Invite a Game Host**, select the games, and
+choose **Generate invite link**. Share the link privately with one recipient:
+anyone with it can claim it. The link is single-use and expires after 24 hours.
+The host chooses a username and password and then signs in normally. Invites
+grant assigned-game access only and are not emailed by the app.
+
+To restrict an operator manually, choose **Game Host (assigned games)** when
+creating or managing their account, then select **Assigned games** (up to 50).
+An account with no assigned games has no game access. Only unrestricted
+administrators can change assignments. Game lists are filtered and direct
+page/API requests for unassigned games are denied. Existing Editor accounts
+are labeled **Game Host (all games)** and retain their access; no migration is needed.
+Public player pages and display dashboards remain public.
 
 The existing `admin` account retains administrator access when upgrading; its
-password and active sessions are preserved. New accounts default to Editor.
+password and active sessions are preserved. Manually created accounts default to
+**Game Host (all games)**.
 Usernames are case-insensitive, stored in lowercase, and contain 1-64 letters,
 numbers, dashes or underscores, starting with a letter or number. They cannot
 be renamed. Use disabling rather than deleting accounts.
 
-Provide a **12-128 character temporary password**, share it privately, and have
-the user replace it at first sign-in. Password resets follow the same mandatory
-change flow; no invitation or reset emails are sent. Changing a role, disabling
-or re-enabling an account, or resetting its password revokes its existing
+For manual account creation, provide a **12-128 character temporary password**,
+share it privately, and have the user replace it at first sign-in. Password
+resets follow the same mandatory change flow; no reset emails are sent. Changing
+a role or game assignments, disabling or re-enabling an account, or resetting
+its password revokes its existing
 sessions. Concurrent account edits are rejected; refresh Users before retrying.
 Passwords and password hashes are never returned by the user-management API.
 
